@@ -1,0 +1,2865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#04070f" />
+<meta name="description" content="Vision AI — an accessible, camera-based visual companion that describes your surroundings through speech. Object detection runs locally in your browser." />
+<title>Vision AI — Visual Companion</title>
+<style>
+  :root{
+    --bg:#04070f;
+    --bg-2:#070d1c;
+    --panel:rgba(16,26,46,.62);
+    --panel-2:rgba(20,32,56,.55);
+    --stroke:rgba(120,190,255,.20);
+    --stroke-strong:rgba(120,200,255,.45);
+    --text:#eaf3ff;
+    --muted:#9fb4d4;
+    --cyan:#41e0ff;
+    --blue:#4d8dff;
+    --danger:#ff5c7a;
+    --warn:#ffcf5c;
+    --ok:#58e39a;
+    --radius:20px;
+    --shadow:0 18px 50px rgba(0,0,0,.55);
+    --focus:#8ef3ff;
+    --tap:58px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Sinhala",sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(1100px 620px at 8% -10%, rgba(65,224,255,.16), transparent 60%),
+      radial-gradient(900px 520px at 105% 0%, rgba(77,141,255,.20), transparent 55%),
+      radial-gradient(800px 600px at 50% 120%, rgba(65,224,255,.08), transparent 60%),
+      linear-gradient(180deg,var(--bg),var(--bg-2) 55%,#03060d);
+    background-attachment:fixed;
+    min-height:100%;
+    -webkit-text-size-adjust:100%;
+    line-height:1.5;
+  }
+  body.simple .advanced{display:none !important}
+
+  .sr-only{
+    position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;
+    overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+  .skip-link{
+    position:absolute;left:12px;top:-80px;z-index:100;
+    background:var(--cyan);color:#001318;font-weight:800;
+    padding:14px 18px;border-radius:12px;text-decoration:none;
+    transition:top .15s ease;
+  }
+  .skip-link:focus{top:12px}
+
+  :focus-visible{
+    outline:3px solid var(--focus);
+    outline-offset:3px;
+    border-radius:14px;
+  }
+
+  .wrap{max-width:960px;margin:0 auto;padding:14px 14px 120px}
+
+  /* ---------- Header ---------- */
+  header.topbar{
+    display:flex;align-items:center;gap:12px;justify-content:space-between;
+    padding:12px 14px;margin:0 0 14px;
+    border:1px solid var(--stroke);
+    border-radius:18px;
+    background:linear-gradient(135deg,rgba(20,34,60,.78),rgba(10,18,34,.62));
+    backdrop-filter:blur(16px) saturate(140%);
+    -webkit-backdrop-filter:blur(16px) saturate(140%);
+    box-shadow:var(--shadow);
+    position:sticky;top:8px;z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .logo{
+    width:42px;height:42px;flex:0 0 42px;border-radius:50%;
+    display:grid;place-items:center;
+    background:conic-gradient(from 210deg,var(--cyan),var(--blue),#8b5cff,var(--cyan));
+    box-shadow:0 0 22px rgba(65,224,255,.55), inset 0 0 12px rgba(0,0,0,.45);
+    position:relative;
+  }
+  .logo::after{
+    content:"";position:absolute;inset:5px;border-radius:50%;
+    background:#040a16;border:1px solid rgba(140,220,255,.5);
+  }
+  .logo span{position:relative;z-index:1;font-size:17px;color:var(--cyan);line-height:1}
+  h1{font-size:19px;margin:0;letter-spacing:.4px;font-weight:800}
+  .tagline{margin:0;font-size:12px;color:var(--muted);letter-spacing:.4px}
+  .statuses{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+  .pill{
+    font-size:12px;font-weight:700;letter-spacing:.3px;
+    padding:7px 11px;border-radius:999px;
+    border:1px solid var(--stroke);background:rgba(8,16,30,.7);color:var(--muted);
+    white-space:nowrap;
+  }
+  .pill.on{color:#c6fff0;border-color:rgba(88,227,154,.55);background:rgba(20,60,45,.5)}
+  .pill.off{color:#ffd7de;border-color:rgba(255,92,122,.5);background:rgba(60,20,30,.45)}
+
+  /* ---------- Panels ---------- */
+  section.panel{
+    border:1px solid var(--stroke);
+    border-radius:var(--radius);
+    background:linear-gradient(140deg,var(--panel),rgba(8,14,26,.55));
+    backdrop-filter:blur(18px) saturate(135%);
+    -webkit-backdrop-filter:blur(18px) saturate(135%);
+    box-shadow:var(--shadow);
+    padding:16px;
+    margin:0 0 16px;
+  }
+  section.panel > h2{
+    display:flex;align-items:center;gap:9px;
+    font-size:15px;letter-spacing:.9px;text-transform:uppercase;
+    margin:0 0 12px;color:#cfe9ff;font-weight:800;
+  }
+  section.panel > h2::before{
+    content:"";width:8px;height:8px;border-radius:50%;
+    background:var(--cyan);box-shadow:0 0 12px var(--cyan);
+  }
+  .hint{color:var(--muted);font-size:13.5px;margin:8px 0 0}
+
+  /* ---------- Camera ---------- */
+  .camera-wrap{
+    position:relative;width:100%;aspect-ratio:16/9;
+    border-radius:16px;overflow:hidden;
+    border:1px solid var(--stroke-strong);
+    background:radial-gradient(circle at 50% 45%,#0b1730,#04070f 70%);
+  }
+  .camera-wrap video,.camera-wrap canvas{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:contain;background:transparent;
+  }
+  .camera-wrap video{background:#000}
+  .camera-wrap canvas{pointer-events:none}
+  .camera-placeholder{
+    position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+    padding:24px;color:var(--muted);font-size:14px;letter-spacing:.3px;
+  }
+  .camera-wrap.live .camera-placeholder{display:none}
+  .rec-dot{
+    position:absolute;top:10px;left:10px;z-index:2;
+    display:none;align-items:center;gap:7px;
+    font-size:11.5px;font-weight:800;letter-spacing:1.2px;
+    padding:6px 11px;border-radius:999px;
+    background:rgba(4,10,18,.75);border:1px solid rgba(255,92,122,.55);color:#ffdbe2;
+  }
+  .camera-wrap.live .rec-dot{display:flex}
+  .rec-dot i{width:8px;height:8px;border-radius:50%;background:var(--danger);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+
+  .status-line{
+    display:flex;align-items:center;gap:9px;
+    margin:12px 0 0;font-size:14.5px;color:#d8ecff;
+    background:rgba(8,16,30,.6);border:1px solid var(--stroke);
+    border-radius:13px;padding:11px 13px;
+  }
+  .status-line .dot{
+    width:9px;height:9px;border-radius:50%;flex:0 0 9px;background:var(--muted);
+    box-shadow:0 0 10px currentColor;
+  }
+  .status-line[data-state="running"] .dot{background:var(--ok);color:var(--ok)}
+  .status-line[data-state="paused"] .dot{background:var(--warn);color:var(--warn)}
+  .status-line[data-state="loading"] .dot{background:var(--cyan);color:var(--cyan);animation:pulse 1.3s infinite}
+  .status-line[data-state="error"] .dot{background:var(--danger);color:var(--danger)}
+  .status-line[data-state="off"] .dot{background:var(--muted)}
+
+  .last-object{margin:9px 0 0;font-size:13.5px;color:var(--muted)}
+  .last-object strong{color:#cdedff;font-weight:700}
+
+  /* ---------- Buttons ---------- */
+  .btn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+  .btn{
+    appearance:none;cursor:pointer;
+    min-height:var(--tap);padding:14px 16px;
+    border-radius:15px;
+    border:1px solid var(--stroke-strong);
+    background:linear-gradient(160deg,rgba(30,50,84,.85),rgba(12,22,40,.85));
+    color:var(--text);font-size:15.5px;font-weight:700;letter-spacing:.2px;
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    transition:transform .12s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease;
+    text-align:center;
+  }
+  .btn:hover{border-color:rgba(110,220,255,.75);box-shadow:0 0 0 3px rgba(65,224,255,.10),0 10px 26px rgba(0,0,0,.35)}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none;border-color:var(--stroke)}
+  .btn.primary{
+    background:linear-gradient(135deg,#19d2f5,#3a7bff 60%,#6b5cff);
+    color:#00131a;font-weight:900;border-color:transparent;
+    box-shadow:0 12px 34px rgba(41,160,255,.42);
+  }
+  .btn.primary:hover{box-shadow:0 0 0 3px rgba(65,224,255,.2),0 14px 40px rgba(41,160,255,.55)}
+  .btn.danger{
+    background:linear-gradient(160deg,rgba(90,20,34,.9),rgba(40,10,18,.9));
+    border-color:rgba(255,92,122,.55);color:#ffdde4;
+  }
+  .btn.ghost{background:rgba(10,18,32,.6)}
+  .btn.tall{min-height:66px;font-size:17px}
+
+  .quick-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+
+  /* ---------- Inputs ---------- */
+  label.field{display:block;margin:0 0 14px}
+  label.field > span.lbl{display:block;font-size:13px;font-weight:700;color:#c3dcf7;margin-bottom:6px;letter-spacing:.3px}
+  .input,select,textarea{
+    width:100%;min-height:52px;padding:13px 14px;
+    border-radius:13px;border:1px solid var(--stroke-strong);
+    background:rgba(6,12,24,.85);color:var(--text);
+    font-size:16px;font-family:inherit;
+  }
+  textarea{min-height:110px;resize:vertical}
+  .input::placeholder{color:#6c85a6}
+  input[type="range"]{
+    width:100%;height:44px;background:transparent;accent-color:var(--cyan);
+  }
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row > *{flex:1 1 200px;min-width:0}
+  .value-tag{font-size:13px;color:var(--cyan);font-weight:700;float:right}
+
+  /* iOS-style switch */
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 14px;border-radius:14px;border:1px solid var(--stroke);
+    background:rgba(9,17,31,.7);margin:0 0 10px;cursor:pointer;min-height:var(--tap);
+  }
+  .switch span.txt{font-size:14.5px;font-weight:600;color:#dbeaff}
+  .switch small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:2px}
+  .switch input{
+    appearance:none;-webkit-appearance:none;
+    width:56px;height:32px;flex:0 0 56px;border-radius:999px;position:relative;
+    background:#22314a;border:1px solid var(--stroke-strong);cursor:pointer;transition:background .18s ease;
+  }
+  .switch input::after{
+    content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;
+    background:#8ba6c9;transition:transform .18s ease,background .18s ease;
+  }
+  .switch input:checked{background:linear-gradient(90deg,#1cb8e0,#3f7dff);border-color:transparent}
+  .switch input:checked::after{transform:translateX(24px);background:#eafcff}
+
+  .answer-box{
+    margin-top:10px;padding:13px 14px;border-radius:14px;
+    border:1px solid var(--stroke);background:rgba(6,14,26,.75);
+    font-size:15px;color:#dff1ff;white-space:pre-wrap;min-height:52px;
+  }
+  .answer-box:empty{display:none}
+
+  /* ---------- Settings dialog ---------- */
+  dialog#settingsDialog{
+    border:1px solid var(--stroke-strong);border-radius:22px;
+    background:linear-gradient(160deg,#0a1424,#060c18 70%);
+    color:var(--text);width:min(560px,94vw);max-height:88vh;padding:0;
+    box-shadow:0 30px 90px rgba(0,0,0,.75);
+  }
+  dialog::backdrop{background:rgba(2,6,14,.72);backdrop-filter:blur(6px)}
+  .dlg-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:16px 18px;border-bottom:1px solid var(--stroke);
+    position:sticky;top:0;background:rgba(11,21,36,.96);border-radius:22px 22px 0 0;z-index:2;
+  }
+  .dlg-head h2{margin:0;font-size:16px;letter-spacing:.5px}
+  .dlg-body{padding:16px 18px}
+  .dlg-body h3{
+    font-size:12px;letter-spacing:1.2px;text-transform:uppercase;
+    color:var(--cyan);margin:22px 0 10px;font-weight:800;
+  }
+  .dlg-body h3:first-child{margin-top:0}
+  .dlg-foot{
+    padding:14px 18px 18px;display:flex;gap:10px;flex-wrap:wrap;
+    position:sticky;bottom:0;background:linear-gradient(180deg,rgba(1,6,12,0),rgba(4,9,18,.98) 40%);
+  }
+  .note{font-size:12.5px;color:var(--muted);margin:6px 0 0;line-height:1.55}
+  .warnbox{
+    border:1px solid rgba(255,207,92,.4);background:rgba(60,45,10,.35);
+    border-radius:13px;padding:12px 14px;font-size:12.8px;color:#ffe9b8;margin-top:10px;
+  }
+
+  /* ---------- Local AI ---------- */
+  .device-card{
+    display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+    padding:11px 13px;border-radius:13px;border:1px solid var(--stroke);
+    background:rgba(8,16,30,.6);font-size:12.8px;color:var(--muted);margin:0 0 12px;
+  }
+  .chip{
+    font-size:11.5px;font-weight:800;letter-spacing:.3px;
+    padding:5px 10px;border-radius:999px;border:1px solid var(--stroke-strong);
+    background:rgba(12,22,40,.8);color:#bfe6ff;white-space:nowrap;
+  }
+  .chip.ok{color:#c3ffe6;border-color:rgba(88,227,154,.5);background:rgba(18,52,40,.6)}
+  .chip.no{color:#ffd4dc;border-color:rgba(255,92,122,.45);background:rgba(52,16,26,.5)}
+  .chip.warn{color:#ffe9b8;border-color:rgba(255,207,92,.45);background:rgba(52,40,10,.45)}
+
+  progress#modelProgress{
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:12px;border-radius:999px;overflow:hidden;
+    border:1px solid var(--stroke-strong);background:#0a1424;margin:10px 0 0;
+  }
+  progress#modelProgress::-webkit-progress-bar{background:#0a1424}
+  progress#modelProgress::-webkit-progress-value{
+    background:linear-gradient(90deg,var(--cyan),var(--blue));
+    transition:width .25s ease;
+  }
+  progress#modelProgress::-moz-progress-bar{background:linear-gradient(90deg,var(--cyan),var(--blue))}
+  .model-status{font-size:12.8px;color:#b9d3ef;margin:8px 0 0;min-height:18px}
+
+  .seg{border:0;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px}
+  .seg legend{
+    font-size:13px;font-weight:700;color:#c3dcf7;padding:0;margin-bottom:8px;
+  }
+  .seg label{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:11px 14px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--stroke);background:rgba(10,18,32,.7);
+    font-size:13.5px;font-weight:600;color:#cfe3fb;min-height:46px;
+  }
+  .seg label:has(input:checked){
+    border-color:rgba(110,225,255,.8);color:#eafcff;
+    background:linear-gradient(135deg,rgba(25,210,245,.22),rgba(58,123,255,.22));
+    box-shadow:0 0 0 3px rgba(65,224,255,.1);
+  }
+  .seg input{accent-color:var(--cyan);width:18px;height:18px}
+
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed rgba(120,190,255,.14);font-size:13px}
+  .kv:last-child{border-bottom:0}
+  .kv span:last-child{color:#cfe9ff;font-weight:700;text-align:right}
+
+  footer.foot{
+    max-width:960px;margin:0 auto;padding:0 16px 40px;
+    color:#7f95b4;font-size:12px;line-height:1.6;text-align:center;
+  }
+
+  /* floating stop */
+  .estop{
+    position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));
+    z-index:60;min-height:64px;min-width:64px;padding:0 20px;
+    border-radius:999px;border:1px solid rgba(255,92,122,.65);
+    background:linear-gradient(160deg,#ff5c7a,#c1223f);
+    color:#1a0007;font-weight:900;font-size:15px;letter-spacing:.4px;
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+    box-shadow:0 14px 34px rgba(255,60,90,.4);
+  }
+  .estop:active{transform:translateY(1px)}
+
+  .sr-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+
+  @media (max-width:520px){
+    h1{font-size:17px}
+    .tagline{display:none}
+    .wrap{padding:10px 10px 130px}
+    section.panel{padding:13px;border-radius:17px}
+    .statuses{gap:5px}
+    .pill{font-size:11px;padding:6px 9px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<div class="sr-live" id="liveRegion" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span>◉</span></div>
+      <div>
+        <h1>Vision AI</h1>
+        <p class="tagline">Visual companion</p>
+      </div>
+    </div>
+    <div class="statuses">
+      <span class="pill off" id="cameraPill" aria-live="polite">Camera: off</span>
+      <span class="pill on" id="audioPill" aria-live="polite">Audio: on</span>
+      <button id="btnSettings" class="btn ghost" style="min-height:44px;padding:9px 14px;font-size:13.5px" aria-haspopup="dialog" aria-controls="settingsDialog">Settings</button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ================= VISION ================= -->
+    <section class="panel" aria-labelledby="hVision">
+      <h2 id="hVision">Live vision</h2>
+
+      <div class="camera-wrap" id="cameraWrap">
+        <video id="camera" playsinline muted autoplay aria-hidden="true"></video>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+        <div class="rec-dot" aria-hidden="true"><i></i> LIVE</div>
+        <div class="camera-placeholder" id="cameraPlaceholder">
+          Camera is off. Press <strong>Start Vision</strong> to begin.
+        </div>
+      </div>
+
+      <p class="status-line" id="visionStatus" data-state="off" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="visionStatusText">Vision mode is off.</span>
+      </p>
+
+      <p class="last-object" id="lastObject">Last detected object: <strong>none yet</strong></p>
+
+      <div class="btn-grid">
+        <button id="btnStart" class="btn primary">Start Vision</button>
+        <button id="btnPause" class="btn" disabled>Pause</button>
+        <button id="btnResume" class="btn" disabled>Resume</button>
+        <button id="btnStop" class="btn danger" disabled>Stop Vision</button>
+        <button id="btnSwitch" class="btn" disabled aria-describedby="switchHelp">Switch camera</button>
+        <button id="btnRepeat" class="btn ghost">Repeat last alert</button>
+      </div>
+      <p class="hint" id="switchHelp">Object detection runs entirely on this device. Nothing is recorded or uploaded while Vision mode is on.</p>
+    </section>
+
+    <!-- ================= LOCAL AI ================= -->
+    <section class="panel" aria-labelledby="hLocal">
+      <h2 id="hLocal">On-device AI</h2>
+      <p class="hint" style="margin-top:0">Models run inside this browser tab. Nothing is uploaded, and there is no API key. Downloading happens once, then the browser cache is reused.</p>
+
+      <div class="device-card" id="deviceInfo">
+        <span class="chip" id="chipGpu">WebGPU: checking…</span>
+        <span class="chip" id="chipMemory">Memory: unknown</span>
+        <span class="chip" id="chipNet">Network: checking…</span>
+      </div>
+
+      <div class="btn-grid">
+        <button id="btnDescribe" class="btn primary">Describe this view</button>
+        <button id="btnLoadVqa" class="btn">Prepare question model</button>
+        <button id="btnLoadLlm" class="btn">Enable local chat</button>
+      </div>
+
+      <progress id="modelProgress" max="100" value="0" aria-label="Model download progress"></progress>
+      <p class="model-status" id="modelStatus" role="status" aria-live="polite">No on-device model is loaded yet. The first download can be tens of megabytes.</p>
+
+      <div class="answer-box" id="localAnswer" role="region" aria-live="polite" aria-label="On-device description"></div>
+
+      <div class="advanced">
+        <div class="kv" style="margin-top:12px">
+          <span>Caption model</span><span id="kvCaption">not loaded</span>
+        </div>
+        <div class="kv">
+          <span>Question model</span><span id="kvVqa">not loaded</span>
+        </div>
+        <div class="kv">
+          <span>Local chat model</span><span id="kvLlm">not loaded</span>
+        </div>
+        <button id="btnUnload" class="btn ghost" style="margin-top:12px">Unload local models</button>
+        <p class="note">On-device descriptions come from a small captioning model and a lightweight detector. They are approximate. Treat them as hints, not verified facts about your surroundings.</p>
+      </div>
+    </section>
+
+    <!-- ================= ASK AI ================= -->
+    <section class="panel advanced" aria-labelledby="hAsk">
+      <h2 id="hAsk">Ask the assistant</h2>
+      <p class="hint" style="margin-top:0">Ask about what the camera sees — an object, a colour, a sign, or your surroundings. One still image is sent to the AI service you configure, and only after you agree.</p>
+
+      <label class="field" for="aiQuestion">
+        <span class="lbl">Your question</span>
+        <input class="input" id="aiQuestion" type="text" placeholder="What is in front of me?" autocomplete="off" />
+      </label>
+
+      <div class="quick-row">
+        <button class="btn ghost" data-suggest="What is in front of me?">What is in front of me?</button>
+        <button class="btn ghost" data-suggest="Describe my surroundings.">Describe surroundings</button>
+        <button class="btn ghost" data-suggest="What colour is this object?">What colour is this?</button>
+        <button class="btn ghost" data-suggest="What does this sign say?">Read this sign</button>
+      </div>
+
+      <div class="btn-grid" style="margin-top:12px">
+        <button id="btnAsk" class="btn primary">Ask about this view</button>
+        <button id="btnAskVoice" class="btn">Ask by voice</button>
+      </div>
+
+      <div class="answer-box" id="aiAnswer" role="region" aria-live="polite" aria-label="Assistant answer"></div>
+
+      <fieldset class="seg" id="engineSeg">
+        <legend>Answer using</legend>
+        <label><input type="radio" name="aiEngine" value="local" checked /> On this device (private)</label>
+        <label><input type="radio" name="aiEngine" value="cloud" /> Cloud AI (proxy)</label>
+      </fieldset>
+
+      <div class="warnbox">
+        Cloud AI is a configuration point, not a bundled key. Set a proxy URL in Settings — a small server you control that holds the provider key and forwards the request. Never put an API key in this HTML file. On-device answers need no internet after the model is downloaded, and no proxy at all.
+      </div>
+    </section>
+
+    <!-- ================= OCR ================= -->
+    <section class="panel" aria-labelledby="hOcr">
+      <h2 id="hOcr">Read text</h2>
+      <p class="hint" style="margin-top:0">Takes one still frame, recognises printed text on this device, and reads it aloud. Nothing is uploaded.</p>
+      <div class="btn-grid">
+        <button id="btnOcr" class="btn primary">Read Text</button>
+        <button id="btnOcrRepeat" class="btn" disabled>Read it again</button>
+      </div>
+      <div class="answer-box" id="ocrText" role="region" aria-live="polite" aria-label="Recognised text"></div>
+      <p class="hint" id="ocrStatus"></p>
+    </section>
+
+    <!-- ================= VOICE + SAFETY ================= -->
+    <section class="panel" aria-labelledby="hVoice">
+      <h2 id="hVoice">Voice &amp; quick actions</h2>
+      <div class="btn-grid">
+        <button id="btnVoiceCmd" class="btn">Voice command</button>
+        <button id="btnMute" class="btn ghost" aria-pressed="false">Mute speech</button>
+        <button id="btnSimple" class="btn ghost" aria-pressed="false">Simple mode</button>
+        <a id="btnEmergency" class="btn danger" href="#" role="button" hidden>Call emergency contact</a>
+      </div>
+      <p class="hint" id="voiceHint">Say things like “start vision”, “stop vision”, “pause”, “read text”, “repeat”, “describe this view”, “what is in front of me”. The microphone is only opened while you press this button, and listening stops as soon as the assistant speaks.</p>
+    </section>
+
+    <section class="panel advanced" aria-labelledby="hAbout">
+      <h2 id="hAbout">Important limits</h2>
+      <p class="hint" style="margin-top:0">
+        Vision AI describes what a lightweight detector recognises, with approximate position and apparent size. It cannot measure real distance, predict collisions, or detect every obstacle. It is an aid, and not a replacement for a white cane, a guide dog, or other mobility aids. Never rely on it alone when crossing roads or navigating hazards.
+      </p>
+    </section>
+
+  </main>
+</div>
+
+<button class="estop" id="btnStopAll" aria-label="Stop everything: stop camera, speech and microphone">■ STOP</button>
+
+<!-- ================= SETTINGS DIALOG ================= -->
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <form method="dialog" id="settingsForm">
+    <div class="dlg-head">
+      <h2 id="settingsTitle">Settings</h2>
+      <button class="btn ghost" style="min-height:42px;padding:8px 13px;font-size:13.5px" value="close" aria-label="Close settings">Close</button>
+    </div>
+
+    <div class="dlg-body">
+
+      <h3>Language &amp; voice</h3>
+      <label class="field" for="setLanguage">
+        <span class="lbl">Announcement language</span>
+        <select id="setLanguage" class="input">
+          <option value="en">English</option>
+          <option value="si">සිංහල (Sinhala)</option>
+        </select>
+      </label>
+      <label class="field" for="setVoice">
+        <span class="lbl">Voice</span>
+        <select id="setVoice" class="input"><option value="">System default</option></select>
+      </label>
+      <label class="field" for="setRate">
+        <span class="lbl">Speech speed <span class="value-tag" id="rateVal">1.0×</span></span>
+        <input id="setRate" type="range" min="0.6" max="1.8" step="0.05" value="1" />
+      </label>
+      <label class="field" for="setVolume">
+        <span class="lbl">Speech volume <span class="value-tag" id="volVal">100%</span></span>
+        <input id="setVolume" type="range" min="0" max="1" step="0.05" value="1" />
+      </label>
+
+      <h3>Alerts</h3>
+      <label class="switch">
+        <span class="txt">Automatic spoken alerts<small>Announce important objects while vision is running</small></span>
+        <input type="checkbox" id="setAutoAlerts" checked />
+      </label>
+      <label class="switch">
+        <span class="txt">Vibration feedback<small>Where the device supports it</small></span>
+        <input type="checkbox" id="setVibration" checked />
+      </label>
+      <label class="field" for="setSensitivity">
+        <span class="lbl">Alert sensitivity</span>
+        <select id="setSensitivity" class="input">
+          <option value="high">High — announce quickly</option>
+          <option value="medium" selected>Balanced</option>
+          <option value="low">Low — only persistent objects</option>
+        </select>
+      </label>
+      <label class="field" for="setConfidence">
+        <span class="lbl">Detection confidence <span class="value-tag" id="confVal">45%</span></span>
+        <input id="setConfidence" type="range" min="0.2" max="0.85" step="0.05" value="0.45" />
+      </label>
+
+      <h3>Reading text</h3>
+      <label class="field" for="setOcrLang">
+        <span class="lbl">OCR language</span>
+        <select id="setOcrLang" class="input">
+          <option value="eng">English</option>
+          <option value="sin">Sinhala (best effort, needs language data)</option>
+        </select>
+      </label>
+      <p class="note">English text recognition is installed with the app. Sinhala recognition depends on Tesseract language data being available; if it fails the app falls back to English and tells you.</p>
+
+      <h3>On-device AI</h3>
+      <label class="switch">
+        <span class="txt">Describe images on this device<small>Captioning model · private · no API key</small></span>
+        <input type="checkbox" id="setLocalAi" checked />
+      </label>
+      <label class="switch">
+        <span class="txt">Try the visual question model<small>Small VQA model · answers short questions about one frame</small></span>
+        <input type="checkbox" id="setUseVqa" checked />
+      </label>
+      <label class="field" for="setCaptionModel">
+        <span class="lbl">Caption model</span>
+        <select id="setCaptionModel" class="input">
+          <option value="Xenova/vit-gpt2-image-captioning">ViT-GPT2 · small, fastest (recommended)</option>
+          <option value="Xenova/blip-image-captioning-base">BLIP base · richer, slower</option>
+        </select>
+      </label>
+      <label class="field" for="setLlmModel">
+        <span class="lbl">Local chat model (WebGPU)</span>
+        <select id="setLlmModel" class="input">
+          <option value="Qwen2.5-0.5B-Instruct-q4f32_1-MLC">Qwen2.5 0.5B · ~400 MB (recommended)</option>
+          <option value="Llama-3.2-1B-Instruct-q4f32_1-MLC">Llama 3.2 1B · ~800 MB, better wording</option>
+        </select>
+      </label>
+      <p class="note">The chat model needs WebGPU and about 1 GB of free memory. Without it, answers are composed from the caption and detector results instead. Larger models are not loaded automatically on low-memory devices.</p>
+
+      <h3>Cloud AI (optional)</h3>
+      <label class="field" for="setProxy">
+        <span class="lbl">Secure proxy endpoint</span>
+        <input id="setProxy" class="input" type="url" inputmode="url" placeholder="https://your-proxy.example.com/describe" autocomplete="off" />
+      </label>
+      <p class="note">Your proxy receives <code>{ question, image, language }</code> as JSON and must answer with <code>{ "answer": "…" }</code>. It holds the provider key server-side.</p>
+      <label class="field" for="setEngine">
+        <span class="lbl">Default answer engine</span>
+        <select id="setEngine" class="input">
+          <option value="local">On device (private)</option>
+          <option value="cloud">Cloud AI through the proxy</option>
+        </select>
+      </label>
+      <label class="switch">
+        <span class="txt">Ask before each cloud request<small>Recommended. Turn off only if you trust the endpoint</small></span>
+        <input type="checkbox" id="setAskConsent" checked />
+      </label>
+
+      <h3>Privacy</h3>
+      <label class="switch">
+        <span class="txt">Keep camera running when the screen locks<small>Off by default — detection pauses in the background</small></span>
+        <input type="checkbox" id="setKeepAwake" />
+      </label>
+      <p class="note">The app never records video or audio. Preferences are stored on this device only.</p>
+
+      <h3>Emergency contact</h3>
+      <label class="field" for="setEmergency">
+        <span class="lbl">Trusted contact number</span>
+        <input id="setEmergency" class="input" type="tel" inputmode="tel" placeholder="+94 77 123 4567" autocomplete="off" />
+      </label>
+      <label class="field" for="setEmergencyLabel">
+        <span class="lbl">Contact name</span>
+        <input id="setEmergencyLabel" class="input" type="text" placeholder="e.g. Amma" autocomplete="off" />
+      </label>
+      <p class="note">Saved on this device only, and only used by the call button you press yourself. The app cannot detect emergencies and cannot call for help on its own.</p>
+
+      <button type="button" class="btn ghost" id="btnReset" style="margin-top:8px">Reset all settings</button>
+    </div>
+
+    <div class="dlg-foot">
+      <button class="btn primary" value="close" style="flex:1">Done</button>
+    </div>
+  </form>
+</dialog>
+
+<footer class="foot">
+  Vision AI · runs object detection locally in your browser · no accounts, no tracking, no recording.<br />
+  An assistance aid — not a substitute for a white cane, guide dog, or professional mobility training.
+</footer>
+
+<script type="module">
+/* =========================================================================
+   Vision AI — single-file MVP
+   Sections:
+     1. Utilities & preferences
+     2. Localisation strings
+     3. Speech engine (queue, priorities, cooldowns)
+     4. Camera + MediaPipe object detection
+     5. Obstacle awareness engine (tracking, zones, priorities)
+     6. Overlay rendering
+     7. Ask AI (cloud proxy + consent)
+     8. OCR (Tesseract.js)
+     9. Voice commands (SpeechRecognition)
+    10. Settings & UI wiring
+   ========================================================================= */
+
+/* ------------------------------------------------------------------ *
+ * 1. Utilities & preferences
+ * ------------------------------------------------------------------ */
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const now = () => performance.now();
+
+const STORE_KEY = 'visionai.prefs.v1';
+
+const DEFAULT_PREFS = {
+  language: 'en',
+  voiceURI: '',
+  rate: 1,
+  volume: 1,
+  autoAlerts: true,
+  vibration: true,
+  confidence: 0.45,
+  sensitivity: 'medium',
+  ocrLang: 'eng',
+  aiEngine: 'local',
+  localAi: true,
+  useVqa: true,
+  captionModel: 'Xenova/vit-gpt2-image-captioning',
+  llmModel: 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',
+  proxyUrl: '',
+  askConsent: true,
+  keepAwake: false,
+  emergencyNumber: '',
+  emergencyLabel: '',
+  simpleMode: false,
+  muted: false,
+  welcomed: false
+};
+
+let prefs = loadPrefs();
+
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return { ...DEFAULT_PREFS };
+    const parsed = JSON.parse(raw);
+    return { ...DEFAULT_PREFS, ...parsed };
+  } catch (e) {
+    return { ...DEFAULT_PREFS };
+  }
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(prefs));
+    return true;
+  } catch (e) {
+    // Storage can fail in private mode / when full. Never break the app for it.
+    console.warn('Could not save preferences', e);
+    return false;
+  }
+}
+
+function live(text) {
+  const region = $('liveRegion');
+  region.textContent = '';
+  // Force screen readers to re-announce identical strings.
+  setTimeout(() => { region.textContent = text; }, 40);
+}
+
+function setStatus(text, state) {
+  $('visionStatusText').textContent = text;
+  $('visionStatus').dataset.state = state || 'off';
+  live(text);
+}
+
+function setAnswer(el, text) {
+  if (!el) return;
+  el.textContent = text;
+  if (text && typeof el.scrollIntoView === 'function') {
+    try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {}
+  }
+}
+
+function vibrate(pattern) {
+  if (!prefs.vibration) return;
+  if (navigator.vibrate) {
+    try { navigator.vibrate(pattern); } catch (_) {}
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 2. Localisation
+ * ------------------------------------------------------------------ */
+const STR = {
+  en: {
+    welcome: 'Vision AI is ready. Press Start Vision to begin.',
+    requestingCamera: 'Requesting camera permission.',
+    startingCamera: 'Starting the camera.',
+    cameraOn: 'Camera on. Loading the object detection model.',
+    cameraReady: 'Vision mode is running. Detections will be announced.',
+    paused: 'Detection paused. The camera is still on.',
+    resumed: 'Detection resumed.',
+    stopped: 'Vision mode stopped. The camera is off.',
+    loadingModel: 'Loading the object detection model. This may take a moment the first time.',
+    modelReady: 'Object detection model ready.',
+    permissionDenied: 'Camera permission was denied. Allow camera access in your browser settings, then try again.',
+    noCamera: 'No camera was found on this device.',
+    cameraBusy: 'The camera is in use by another app or tab.',
+    cameraUnsupported: 'This browser does not support camera access. Try Chrome on Android or Safari on iOS.',
+    modelFailed: 'The object detection model could not be loaded. Check your internet connection for the first load, then try again.',
+    noSpeech: 'Speech is not available in this browser. Text answers are still shown.',
+    listening: 'Listening. Say your command.',
+    listenFailed: 'I could not hear anything. Please try again.',
+    micDenied: 'Microphone permission was denied.',
+    recognitionUnsupported: 'Speech recognition is not available in this browser. Use the buttons or the text field instead.',
+    nothingToRead: 'There is no text to read yet. Press Read Text first.',
+    noLastAlert: 'There is no alert to repeat yet.',
+    reading: 'Reading the text. Please wait.',
+    noTextFound: 'No text was recognised. Try moving closer, holding steady, and using more light.',
+    ocrFailed: 'Text recognition failed. Please try again.',
+    cameraNeeded: 'Start Vision first so I can see. Then ask again.',
+    needProxy: 'Cloud AI is not configured. Add a secure proxy endpoint in Settings. Local detection and text reading still work.',
+    consentTitle: 'Send this image to the cloud?',
+    consentBody: 'Your question and one still image from the camera will be sent to the AI service you configured. Nothing else leaves this device. You can decline and keep using local detection.',
+    consentAccept: 'Send and answer',
+    consentDecline: 'Not now',
+    sending: 'Sending the image to the assistant.',
+    aiFailed: 'The AI service did not answer. Check your connection or proxy, then try again.',
+    aiEmpty: 'The assistant returned an empty answer.',
+    noObject: 'Nothing detected yet.',
+    unknownCommand: 'I did not understand that command.',
+    mutedOn: 'Speech muted.',
+    mutedOff: 'Speech unmuted.',
+    simpleOn: 'Simple mode on. Only the essential controls are shown.',
+    simpleOff: 'Simple mode off. All controls are shown.',
+    noEmergency: 'No emergency contact is saved. Add one in Settings.',
+    savingImages: 'Images are never saved to this device.'
+  },
+  si: {
+    welcome: 'දෘෂ්ටි AI සූදානම්. ආරම්භ කිරීමට Start Vision ඔබන්න.',
+    requestingCamera: 'කැමරා අවසරය ඉල්ලමින්.',
+    startingCamera: 'කැමරාව ආරම්භ කරමින්.',
+    cameraOn: 'කැමරාව ක්‍රියාත්මකයි. වස්තු හඳුනාගැනීමේ ආකෘතිය පූරණය වෙමින්.',
+    cameraReady: 'දර්ශන ප්‍රකාරය ක්‍රියාත්මකයි. හඳුනාගැනීම් හඬින් දන්වනු ලැබේ.',
+    paused: 'හඳුනාගැනීම තාවකාලිකව නවතා ඇත.',
+    resumed: 'හඳුනාගැනීම නැවත ආරම්භ විය.',
+    stopped: 'දර්ශන ප්‍රකාරය නවතා ඇත. කැමරාව වසා ඇත.',
+    loadingModel: 'වස්තු හඳුනාගැනීමේ ආකෘතිය පූරණය වෙමින්. මොහොතක් ගත විය හැක.',
+    modelReady: 'ආකෘතිය සූදානම්.',
+    permissionDenied: 'කැමරා අවසරය ප්‍රතික්ෂේප විය. බ්‍රවුසර සැකසුම්වලින් අවසර දී නැවත උත්සාහ කරන්න.',
+    noCamera: 'මෙම උපාංගයේ කැමරාවක් හමු නොවිණි.',
+    cameraBusy: 'කැමරාව වෙනත් යෙදුමක භාවිතයේ ඇත.',
+    cameraUnsupported: 'මෙම බ්‍රවුසරය කැමරා සහාය නොදක්වයි.',
+    modelFailed: 'ආකෘතිය පූරණය කළ නොහැකි විය. අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කරන්න.',
+    noSpeech: 'මෙම බ්‍රවුසරයේ හඬ කථනය නොමැත. පිළිතුරු ලිඛිතව පෙන්වයි.',
+    listening: 'අසමින් සිටිමි. ඔබේ විධානය කියන්න.',
+    listenFailed: 'කිසිවක් ඇසුණේ නැත. නැවත උත්සාහ කරන්න.',
+    micDenied: 'මයික්‍රොෆෝන අවසරය ප්‍රතික්ෂේප විය.',
+    recognitionUnsupported: 'හඬ හඳුනාගැනීම මෙම බ්‍රවුසරයේ නොමැත. බොත්තම් හෝ ලිඛිත ආදානය භාවිතා කරන්න.',
+    nothingToRead: 'තවම කියවීමට යමක් නැත. පළමුව Read Text ඔබන්න.',
+    noLastAlert: 'නැවත කියවීමට ඇඟවීමක් නැත.',
+    reading: 'පෙළ කියවමින්. රැඳී සිටින්න.',
+    noTextFound: 'පෙළක් හඳුනාගත නොහැකි විය. ආලෝකය වැඩි කර නැවත උත්සාහ කරන්න.',
+    ocrFailed: 'පෙළ හඳුනාගැනීම අසාර්ථක විය.',
+    cameraNeeded: 'පළමුව Start Vision ඔබන්න. පසුව නැවත අසන්න.',
+    needProxy: 'Cloud AI වින්‍යාස කර නැත. සැකසුම්වල ප්‍රොක්සි ලිපිනයක් එක් කරන්න.',
+    consentTitle: 'මෙම රූපය ක්ලවුඩයට යවන්නද?',
+    consentBody: 'ඔබේ ප්‍රශ්නය සහ කැමරාවේ එක් නිශ්චල රූපයක් ඔබ වින්‍යාස කළ AI සේවාවට යවනු ලැබේ. ඉන් පිටතට කිසිවක් නොයයි.',
+    consentAccept: 'යවා පිළිතුරු ගන්න',
+    consentDecline: 'දැන් නොවේ',
+    sending: 'රූපය යවමින් සිටිමි.',
+    aiFailed: 'AI සේවාව පිළිතුරු දුන්නේ නැත. නැවත උත්සාහ කරන්න.',
+    aiEmpty: 'හිස් පිළිතුරක් ලැබුණි.',
+    noObject: 'තවම කිසිවක් හඳුනාගෙන නැත.',
+    unknownCommand: 'එම විධානය තේරුම් ගත නොහැකි විය.',
+    mutedOn: 'හඬ නවතා ඇත.',
+    mutedOff: 'හඬ නැවත සක්‍රීයයි.',
+    simpleOn: 'සරල ප්‍රකාරය සක්‍රීයයි.',
+    simpleOff: 'සරල ප්‍රකාරය අක්‍රීයයි.',
+    noEmergency: 'ගිලන අංකයක් සුරකිා නැත. සැකසුම්වල එක් කරන්න.',
+    savingImages: 'රූප කිසිවිටෙක සුරකින්නේ නැත.'
+  }
+};
+
+// Detection phrase fragments per language.
+const ZONE_PHRASE = {
+  en: { left: 'on your left', center: 'in front of you', right: 'on your right' },
+  si: { left: 'ඔබේ වම් පසින්', center: 'ඔබ ඉදිරියෙන්', right: 'ඔබේ දකුණු පසින්' }
+};
+
+const NOUN = {
+  en: {
+    person: 'Person', car: 'Vehicle', motorcycle: 'Motorcycle', bus: 'Bus', truck: 'Truck',
+    bicycle: 'Bicycle', dog: 'Dog', cat: 'Cat', chair: 'Chair', couch: 'Sofa',
+    'dining table': 'Table', table: 'Table', bottle: 'Bottle', cup: 'Cup', backpack: 'Backpack',
+    suitcase: 'Suitcase', handbag: 'Bag', 'traffic light': 'Traffic light', 'stop sign': 'Stop sign',
+    bench: 'Bench', 'fire hydrant': 'Hydrant', 'potted plant': 'Plant', bed: 'Bed',
+    tv: 'Screen', laptop: 'Laptop', 'cell phone': 'Phone', book: 'Book', clock: 'Clock',
+    umbrella: 'Umbrella', cow: 'Cow', horse: 'Horse', sheep: 'Sheep', bird: 'Bird',
+    skateboard: 'Skateboard', stroller: 'Stroller', refrigerator: 'Refrigerator', sink: 'Sink',
+    toilet: 'Toilet', oven: 'Oven', vase: 'Vase', scissors: 'Scissors', 'teddy bear': 'Soft toy'
+  },
+  si: {
+    person: 'පුද්ගලයෙක්', car: 'වාහනයක්', motorcycle: 'යතුරුපැදියක්', bus: 'බස් රථයක්',
+    truck: 'ට්‍රක් රථයක්', bicycle: 'බයිසිකලයක්', dog: 'බලුෙක්', cat: 'පූසෙක්',
+    chair: 'පුටුවක්', couch: 'සෝෆාවක්', 'dining table': 'මේසයක්', table: 'මේසයක්',
+    bottle: 'බෝතලයක්', cup: 'කෝප්පයක්', backpack: 'බැක්පැක් එකක්', suitcase: 'ගමන් මල්ලක්',
+    'traffic light': 'රථ වාහන එළි', 'stop sign': 'නැවතුම් ලකුණ', bench: 'බංකුවක්',
+    bed: 'ඇඳක්', tv: 'තිරයක්', laptop: 'ලැප්ටොප් එකක්', 'cell phone': 'දුරකථනයක්',
+    book: 'පොතක්'
+  }
+};
+
+function t(key) {
+  const pack = STR[prefs.language] || STR.en;
+  return pack[key] || STR.en[key] || key;
+}
+
+function nounFor(name) {
+  const pack = NOUN[prefs.language] || NOUN.en;
+  const n = name.toLowerCase();
+  if (pack[n]) return pack[n];
+  // Fall back to English label so we never invent a class the model lacks.
+  return NOUN.en[n] || name;
+}
+
+/* ------------------------------------------------------------------ *
+ * 3. Speech engine
+ * ------------------------------------------------------------------ */
+const COOLDOWN = { 3: 6000, 2: 11000, 1: 22000 };
+
+const Speech = {
+  supported: typeof window !== 'undefined' && 'speechSynthesis' in window,
+  voices: [],
+  queue: [],
+  speaking: false,
+  currentPriority: 0,
+  gen: 0,
+  lastByKey: new Map(),
+  lastText: '',
+  lastTextAt: 0,
+  lastAlertText: '',
+  mutedUntil: 0
+};
+
+function loadVoices() {
+  if (!Speech.supported) return;
+  const v = window.speechSynthesis.getVoices() || [];
+  if (!v.length) return;
+  Speech.voices = v;
+  const sel = $('setVoice');
+  if (!sel) return;
+  const current = prefs.voiceURI;
+  sel.innerHTML = '<option value="">System default</option>';
+  const langPrefix = prefs.language === 'si' ? 'si' : 'en';
+  const sorted = [...v].sort((a, b) => {
+    const score = (x) => (x.lang || '').toLowerCase().startsWith(langPrefix) ? 0 : 1;
+    return score(a) - score(b) || (a.name || '').localeCompare(b.name || '');
+  });
+  for (const voice of sorted) {
+    const opt = document.createElement('option');
+    opt.value = voice.voiceURI;
+    opt.textContent = `${voice.name} (${voice.lang})${voice.localService ? '' : ' — network'}`;
+    if (voice.voiceURI === current) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+
+function pickVoice() {
+  if (!Speech.voices.length) return null;
+  const want = prefs.language === 'si' ? 'si' : 'en';
+  if (prefs.voiceURI) {
+    const chosen = Speech.voices.find((v) => v.voiceURI === prefs.voiceURI);
+    if (chosen) return chosen;
+  }
+  const matches = Speech.voices.filter((v) => (v.lang || '').toLowerCase().startsWith(want));
+  if (matches.length) {
+    // Prefer a local voice for latency and offline behaviour.
+    return matches.find((v) => v.localService) || matches[0];
+  }
+  return Speech.voices.find((v) => (v.lang || '').toLowerCase().startsWith('en')) || Speech.voices[0];
+}
+
+function applyUtteranceSettings(utt) {
+  const voice = pickVoice();
+  if (voice) {
+    utt.voice = voice;
+    utt.lang = voice.lang;
+  } else {
+    utt.lang = prefs.language === 'si' ? 'si-LK' : 'en-US';
+  }
+  utt.rate = clamp(prefs.rate, 0.5, 2);
+  utt.volume = clamp(prefs.volume, 0, 1);
+  utt.pitch = 1;
+}
+
+function hasVoiceFor(lang) {
+  if (!Speech.voices.length) return false;
+  return Speech.voices.some((v) => (v.lang || '').toLowerCase().startsWith(lang));
+}
+
+/**
+ * Speak text.
+ * @param {string} text
+ * @param {{priority?:1|2|3, key?:string, alert?:boolean, force?:boolean}} opts
+ *   priority 3 = critical (interrupts), 2 = high, 1 = normal.
+ */
+function speak(text, opts = {}) {
+  const { priority = 1, key = null, alert = false, force = false } = opts;
+  if (!text) return;
+  if (!Speech.supported) {
+    live(t('noSpeech'));
+    return;
+  }
+  if (prefs.muted && !force) return;
+  if (alert && !prefs.autoAlerts && !force) return;
+
+  // Duplicate-suppression per detection key.
+  if (key) {
+    const last = Speech.lastByKey.get(key) || 0;
+    if (Date.now() - last < (COOLDOWN[priority] || 15000)) return;
+    Speech.lastByKey.set(key, Date.now());
+  }
+  // Do not repeat the identical sentence in quick succession (any source).
+  if (text === Speech.lastText && Date.now() - Speech.lastTextAt < 8000 && !force) return;
+
+  Speech.lastText = text;
+  Speech.lastTextAt = Date.now();
+  if (alert) Speech.lastAlertText = text;
+
+  // Prevent the recogniser from transcribing our own speech.
+  Speech.mutedUntil = Date.now() + Math.min(6000, 900 + text.length * 55);
+
+  const item = { text, priority };
+
+  if (!Speech.speaking) {
+    Speech.queue = [item];
+    flushSpeech();
+    return;
+  }
+  if (priority > Speech.currentPriority) {
+    interruptSpeech(item);
+    return;
+  }
+  // Queue behind lower-or-equal priority speech, but keep the queue short.
+  if (Speech.queue.length < 4) Speech.queue.push(item);
+}
+
+function interruptSpeech(item) {
+  Speech.gen++;                 // invalidate callbacks of the cancelled utterance
+  Speech.speaking = false;
+  Speech.currentPriority = 0;
+  try { window.speechSynthesis.cancel(); } catch (_) {}
+  Speech.queue = [item];
+  setTimeout(flushSpeech, 70);
+}
+
+function flushSpeech() {
+  if (!Speech.supported || Speech.speaking) return;
+  const item = Speech.queue.shift();
+  if (!item) return;
+
+  const gen = ++Speech.gen;
+  Speech.speaking = true;
+  Speech.currentPriority = item.priority;
+
+  const utt = new SpeechSynthesisUtterance(item.text);
+  applyUtteranceSettings(utt);
+
+  const done = () => {
+    if (gen !== Speech.gen) return; // superseded by an interrupt
+    Speech.speaking = false;
+    Speech.currentPriority = 0;
+    flushSpeech();
+  };
+  utt.onend = done;
+  utt.onerror = done;
+
+  try {
+    window.speechSynthesis.speak(utt);
+  } catch (e) {
+    Speech.speaking = false;
+    Speech.currentPriority = 0;
+  }
+}
+
+function stopSpeech() {
+  if (!Speech.supported) return;
+  Speech.gen++;
+  Speech.speaking = false;
+  Speech.currentPriority = 0;
+  Speech.queue = [];
+  try { window.speechSynthesis.cancel(); } catch (_) {}
+}
+
+/** Announce an object alert with vibration and priority. */
+function announceAlert(text, priority, key) {
+  speak(text, { priority, key, alert: true });
+  vibrate(priority === 3 ? [110, 70, 110, 70, 180] : priority === 2 ? [90, 60, 90] : [55]);
+  live(text);
+}
+
+/* ------------------------------------------------------------------ *
+ * 4. Camera + detection
+ * ------------------------------------------------------------------ */
+const MP_VERSION = '0.10.14';
+const MP_MODULE_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/vision_bundle.mjs`;
+const MP_WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/wasm`;
+const MP_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+
+const V = {
+  stream: null,
+  detector: null,
+  mode: 'off',          // off | loading | running | paused
+  facing: 'environment',
+  rafId: 0,
+  busy: false,
+  lastRun: 0,
+  interval: 450,
+  inferTime: 0,
+  lastObject: '',
+  lastResultAt: 0,
+  lastDetections: [],
+  supportsTorch: false
+};
+
+const videoEl = $('camera');
+const overlayEl = $('overlay');
+
+function setCameraPill(on) {
+  const el = $('cameraPill');
+  el.textContent = on ? 'Camera: on' : 'Camera: off';
+  el.className = 'pill ' + (on ? 'on' : 'off');
+}
+
+function setAudioPill() {
+  const el = $('audioPill');
+  const on = Speech.supported && !prefs.muted;
+  el.textContent = on ? 'Audio: on' : (Speech.supported ? 'Audio: muted' : 'Audio: unavailable');
+  el.className = 'pill ' + (on ? 'on' : 'off');
+}
+
+function updateVisionButtons() {
+  const m = V.mode;
+  $('btnStart').disabled = m === 'running' || m === 'paused' || m === 'loading';
+  $('btnPause').disabled = m !== 'running';
+  $('btnResume').disabled = m !== 'paused';
+  $('btnStop').disabled = m === 'off' || m === 'loading';
+  $('btnSwitch').disabled = m === 'off' || m === 'loading' || !V.stream;
+}
+
+async function ensureDetector() {
+  if (V.detector) return V.detector;
+  setStatus(t('loadingModel'), 'loading');
+  speechIfIdle(t('loadingModel'));
+
+  const mod = await import(MP_MODULE_URL);
+  const fileset = await mod.FilesetResolver.forVisionTasks(MP_WASM_URL);
+
+  const makeOptions = (delegate) => ({
+    baseOptions: { modelAssetPath: MP_MODEL_URL, delegate },
+    runningMode: 'VIDEO',
+    scoreThreshold: clamp(prefs.confidence, 0.15, 0.95),
+    maxResults: 8,
+    categoryAllowlist: []
+  });
+
+  try {
+    V.detector = await mod.ObjectDetector.createFromOptions(fileset, makeOptions('GPU'));
+  } catch (gpuErr) {
+    console.warn('GPU delegate failed, retrying on CPU', gpuErr);
+    V.detector = await mod.ObjectDetector.createFromOptions(fileset, makeOptions('CPU'));
+  }
+  return V.detector;
+}
+
+function speechIfIdle(text) {
+  if (!Speech.speaking) speak(text, { priority: 1 });
+}
+
+async function startVision() {
+  if (V.mode === 'loading' || V.mode === 'running' || V.mode === 'paused') return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setStatus(t('cameraUnsupported'), 'error');
+    speak(t('cameraUnsupported'), { priority: 3, force: true });
+    return;
+  }
+
+  V.mode = 'loading';
+  updateVisionButtons();
+  setStatus(t('requestingCamera'), 'loading');
+
+  // 1) camera
+  try {
+    const constraints = {
+      audio: false,
+      video: {
+        facingMode: { ideal: V.facing },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 30, max: 30 }
+      }
+    };
+    V.stream = await navigator.mediaDevices.getUserMedia(constraints);
+  } catch (err) {
+    V.mode = 'off';
+    updateVisionButtons();
+    const name = err && err.name;
+    let msg = t('noCamera');
+    if (name === 'NotAllowedError' || name === 'SecurityError') msg = t('permissionDenied');
+    else if (name === 'NotFoundError' || name === 'OverconstrainedError') msg = t('noCamera');
+    else if (name === 'NotReadableError' || name === 'AbortError') msg = t('cameraBusy');
+    setStatus(msg, 'error');
+    speak(msg, { priority: 3, force: true });
+    return;
+  }
+
+  try {
+    videoEl.srcObject = V.stream;
+    videoEl.setAttribute('playsinline', '');
+    await videoEl.play();
+    await waitForVideoDimensions();
+  } catch (e) {
+    stopCameraTracks();
+    V.mode = 'off';
+    updateVisionButtons();
+    setStatus(t('cameraUnsupported'), 'error');
+    speak(t('cameraUnsupported'), { priority: 3, force: true });
+    return;
+  }
+
+  $('cameraWrap').classList.add('live');
+  setCameraPill(true);
+
+  // Torch support (Android Chrome).
+  const track = V.stream.getVideoTracks()[0];
+  const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+  V.supportsTorch = !!(caps && caps.torch);
+
+  // 2) model
+  setStatus(t('cameraOn'), 'loading');
+  speak(t('cameraOn'), { priority: 1 });
+  try {
+    await ensureDetector();
+  } catch (err) {
+    console.error(err);
+    stopCameraTracks();
+    V.mode = 'off';
+    updateVisionButtons();
+    $('cameraWrap').classList.remove('live');
+    setCameraPill(false);
+    setStatus(t('modelFailed'), 'error');
+    speak(t('modelFailed'), { priority: 3, force: true });
+    return;
+  }
+
+  // 3) run
+  V.mode = 'running';
+  V.lastRun = 0;
+  V.busy = false;
+  updateVisionButtons();
+  setStatus(t('cameraReady'), 'running');
+  speak(t('cameraReady'), { priority: 2 });
+
+  if (!V.rafId) V.rafId = requestAnimationFrame(detectLoop);
+}
+
+function waitForVideoDimensions(timeout = 4000) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const tick = () => {
+      if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0) return resolve();
+      if (Date.now() - started > timeout) return resolve();
+      requestAnimationFrame(tick);
+    };
+    tick();
+  });
+}
+
+function stopCameraTracks() {
+  if (V.stream) {
+    V.stream.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) {} });
+    V.stream = null;
+  }
+  try { videoEl.pause(); } catch (_) {}
+  videoEl.srcObject = null;
+}
+
+function stopVision(announce = true) {
+  if (V.rafId) cancelAnimationFrame(V.rafId);
+  V.rafId = 0;
+  V.mode = 'off';
+  V.busy = false;
+  stopCameraTracks();
+  clearOverlay();
+  $('cameraWrap').classList.remove('live');
+  setCameraPill(false);
+  updateVisionButtons();
+  if (announce) {
+    setStatus(t('stopped'), 'off');
+    speak(t('stopped'), { priority: 2, force: true });
+  } else {
+    setStatus(t('stopped'), 'off');
+  }
+  Tracker.reset();
+}
+
+function pauseVision() {
+  if (V.mode !== 'running') return;
+  V.mode = 'paused';
+  updateVisionButtons();
+  setStatus(t('paused'), 'paused');
+  speak(t('paused'), { priority: 1 });
+}
+
+function resumeVision() {
+  if (V.mode !== 'paused') return;
+  V.mode = 'running';
+  V.lastRun = 0;
+  updateVisionButtons();
+  setStatus(t('cameraReady'), 'running');
+  speak(t('resumed'), { priority: 1 });
+}
+
+async function switchCamera() {
+  if (!V.stream) return;
+  V.facing = V.facing === 'environment' ? 'user' : 'environment';
+  stopVision(false);
+  await startVision();
+}
+
+/** Main detection loop — throttled, never overlapping. */
+async function detectLoop() {
+  if (V.mode === 'off') { V.rafId = 0; return; }
+
+  if (V.mode === 'running' && !V.busy && videoEl.readyState >= 2) {
+    const t0 = now();
+    if (t0 - V.lastRun >= V.interval && V.detector) {
+      V.busy = true;
+      V.lastRun = t0;
+      try {
+        const result = V.detector.detectForVideo(videoEl, t0);
+        const took = now() - t0;
+        V.inferTime = V.inferTime ? V.inferTime * 0.7 + took * 0.3 : took;
+        // Adaptive throttling: slow devices get fewer inferences.
+        V.interval = clamp(Math.max(300, V.inferTime * 3), 300, 1200);
+        handleDetections(result);
+      } catch (err) {
+        console.warn('Detection error', err);
+      } finally {
+        V.busy = false;
+      }
+    }
+  }
+  V.rafId = requestAnimationFrame(detectLoop);
+}
+
+/* ------------------------------------------------------------------ *
+ * 5. Obstacle awareness engine
+ * ------------------------------------------------------------------ */
+const OBSTACLE_CATEGORIES = new Set([
+  'person', 'car', 'motorcycle', 'bus', 'truck', 'bicycle', 'dog', 'cat', 'chair',
+  'couch', 'dining table', 'table', 'bench', 'bottle', 'cup', 'backpack', 'suitcase',
+  'handbag', 'traffic light', 'stop sign', 'fire hydrant', 'potted plant', 'bed',
+  'skateboard', 'stroller', 'refrigerator', 'tv', 'laptop'
+]);
+
+const VEHICLE_CATEGORIES = new Set(['car', 'motorcycle', 'bus', 'truck', 'bicycle']);
+const PERSON_CATEGORIES = new Set(['person']);
+const CRITICAL_ZONE = 'center';
+
+const SENSITIVITY_HITS = { high: 2, medium: 3, low: 4 };
+const SENSITIVITY_WINDOW = { high: 1600, medium: 2200, low: 3000 };
+
+const Tracker = {
+  map: new Map(),         // key -> { hits:[ts], lastSeen, size }
+  reset() { this.map.clear(); },
+  hit(key, size, ts) {
+    let rec = this.map.get(key);
+    if (!rec) { rec = { hits: [], lastSeen: ts, size }; this.map.set(key, rec); }
+    rec.hits.push(ts);
+    rec.lastSeen = ts;
+    rec.size = size;
+    const win = SENSITIVITY_WINDOW[prefs.sensitivity] || 2200;
+    rec.hits = rec.hits.filter((h) => ts - h <= win);
+    return rec.hits.length;
+  },
+  prune(ts) {
+    for (const [k, rec] of this.map) {
+      if (ts - rec.lastSeen > 6000) this.map.delete(k);
+    }
+  }
+};
+
+function classifyZone(cx, width) {
+  const r = width ? cx / width : 0.5;
+  if (r < 0.36) return 'left';
+  if (r > 0.64) return 'right';
+  return 'center';
+}
+
+function sizeLevel(ratio) {
+  if (ratio > 0.30) return 'large';
+  if (ratio > 0.10) return 'medium';
+  return 'small';
+}
+
+function priorityFor(name, zone, sLevel, hits) {
+  let p = 1;
+  const isPerson = PERSON_CATEGORIES.has(name);
+  const isVehicle = VEHICLE_CATEGORIES.has(name);
+  const isObstacle = OBSTACLE_CATEGORIES.has(name);
+
+  if (isVehicle && zone === CRITICAL_ZONE && sLevel !== 'small') p = 3;
+  else if (isPerson && zone === CRITICAL_ZONE && sLevel === 'large') p = 3;
+  else if (isVehicle || isPerson) p = 2;
+  else if (isObstacle && sLevel !== 'small') p = 2;
+
+  // Repeated, persistent detections escalate one step (never to critical on size alone).
+  if (hits >= 5 && p < 3) p = p + 1;
+
+  return clamp(p, 1, 3);
+}
+
+function buildAlertSentence(name, zone, sLevel) {
+  const Lang = prefs.language === 'si' && NOUN.si[name.toLowerCase()] ? 'si' : 'en';
+  const obj = nounFor(name);
+  const where = ZONE_PHRASE[Lang][zone];
+
+  if (Lang === 'si') {
+    let s = `${obj} ${where} හඳුනා ගන්නා ලදී.`;
+    if (sLevel === 'large') s += ' විශාල වස්තුවක් ඉතා ආසන්නව පෙනේ.';
+    else if (sLevel === 'medium' && OBSTACLE_CATEGORIES.has(name)) s += ' මාර්ගයේ බාධාවක් විය හැක.';
+    return s;
+  }
+
+  let s;
+  if (VEHICLE_CATEGORIES.has(name) && name !== 'bicycle') {
+    s = `Vehicle detected ${where}.`;
+  } else if (PERSON_CATEGORIES.has(name)) {
+    s = `Person detected ${where}.`;
+  } else if (OBSTACLE_CATEGORIES.has(name)) {
+    s = `Possible obstacle ${where}: ${obj.toLowerCase()}.`;
+  } else {
+    s = `${obj} detected ${where}.`;
+  }
+  if (sLevel === 'large') s += ' Large object appears close.';
+  else if (sLevel === 'medium' && OBSTACLE_CATEGORIES.has(name)) s += ' Object detected ahead.';
+  return s;
+}
+
+let lastAlertCycle = 0;
+
+function handleDetections(result) {
+  const ts = now();
+  const detections = (result && result.detections) || [];
+  Tracker.prune(ts);
+
+  const vw = videoEl.videoWidth || 1;
+  const vh = videoEl.videoHeight || 1;
+
+  drawOverlay(detections, vw, vh);
+
+  if (!detections.length) {
+    V.lastDetections = [];
+    $('lastObject').innerHTML = 'Last detected object: <strong>none yet</strong>';
+    return;
+  }
+
+  // Rank detections once; announce only the most important of this cycle.
+  const scored = detections.map((d) => {
+    const box = d.boundingBox || { originX: 0, originY: 0, width: 0, height: 0 };
+    const cat = (d.categories && d.categories[0]) || { categoryName: 'object', score: 0 };
+    const name = (cat.categoryName || 'object').toLowerCase();
+    const score = cat.score || 0;
+    const cx = box.originX + box.width / 2;
+    const zone = classifyZone(cx, vw);
+    const ratio = (box.width * box.height) / (vw * vh);
+    const sLevel = sizeLevel(ratio);
+    return { box, name, score, zone, ratio, sLevel, cx, cy: box.originY + box.height / 2 };
+  }).filter((d) => d.score >= prefs.confidence);
+
+  if (!scored.length) return;
+
+  // Update tracker for every detection.
+  for (const d of scored) {
+    const key = `${d.name}:${d.zone}`;
+    d.hits = Tracker.hit(key, d.sLevel, ts);
+    d.key = key;
+    d.priority = priorityFor(d.name, d.zone, d.sLevel, d.hits);
+  }
+
+  // Keep a compact snapshot for the on-device assistant.
+  V.lastDetections = scored.map((d) => ({ name: d.name, score: d.score, zone: d.zone, level: d.sLevel }));
+
+  // "Last detected object" always reflects the biggest detection.
+  const biggest = [...scored].sort((a, b) => b.ratio - a.ratio)[0];
+  $('lastObject').innerHTML =
+    `Last detected object: <strong>${escapeHtml(nounFor(biggest.name))}</strong> ` +
+    `(${Math.round(biggest.score * 100)}%, ${biggest.zone})`;
+
+  // Choose the single best candidate that has persisted long enough.
+  const need = SENSITIVITY_HITS[prefs.sensitivity] || 3;
+  const candidates = scored
+    .filter((d) => d.hits >= need)
+    .sort((a, b) => b.priority - a.priority || b.ratio - a.ratio);
+
+  if (!candidates.length) return;
+  const best = candidates[0];
+
+  // At most one spoken alert every 2.2 s, and never overlap speech mid-sentence
+  // unless it is critical.
+  if (ts - lastAlertCycle < 2200 && best.priority < 3) return;
+  if (Speech.speaking && best.priority < 3) return;
+
+  const sentence = buildAlertSentence(best.name, best.zone, best.sLevel);
+  lastAlertCycle = ts;
+  announceAlert(sentence, best.priority, `${best.key}:${best.sLevel}`);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+/* ------------------------------------------------------------------ *
+ * 6. Overlay (visual only — never the sole status indicator)
+ * ------------------------------------------------------------------ */
+function clearOverlay() {
+  const ctx = overlayEl.getContext('2d');
+  if (!ctx) return;
+  overlayEl.width = 1;
+  overlayEl.height = 1;
+}
+
+function drawOverlay(detections, vw, vh) {
+  const ctx = overlayEl.getContext('2d');
+  if (!ctx) return;
+  if (overlayEl.width !== vw || overlayEl.height !== vh) {
+    overlayEl.width = vw;
+    overlayEl.height = vh;
+  }
+  ctx.clearRect(0, 0, vw, vh);
+  const lineW = Math.max(2, vw / 320);
+
+  for (const d of detections) {
+    const box = d.boundingBox;
+    if (!box) continue;
+    const cat = (d.categories && d.categories[0]) || {};
+    const score = cat.score || 0;
+    if (score < prefs.confidence) continue;
+
+    const name = cat.categoryName || 'object';
+    const cx = box.originX + box.width / 2;
+    const zone = classifyZone(cx, vw);
+    const ratio = (box.width * box.height) / (vw * vh);
+    const lvl = sizeLevel(ratio);
+
+    const color = lvl === 'large' ? '#ff6b8a' : lvl === 'medium' ? '#ffd166' : '#41e0ff';
+
+    ctx.lineWidth = lineW;
+    ctx.strokeStyle = color;
+    ctx.strokeRect(box.originX, box.originY, box.width, box.height);
+
+    const label = `${name} ${Math.round(score * 100)}% · ${zone}`;
+    const fs = Math.max(12, Math.round(vw / 42));
+    ctx.font = `700 ${fs}px system-ui, sans-serif`;
+    const tw = ctx.measureText(label).width;
+    const ty = Math.max(fs + 4, box.originY);
+    ctx.fillStyle = 'rgba(2,8,18,.78)';
+    ctx.fillRect(box.originX, ty - fs - 4, tw + 12, fs + 9);
+    ctx.fillStyle = color;
+    ctx.fillText(label, box.originX + 6, ty - 2);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 6b. On-device AI (Transformers.js + WebLLM)
+ *     - heavy models load only on request
+ *     - WebGPU preferred, WASM fallback
+ *     - browser cache reused for model assets
+ *     - camera detection keeps running while a model loads
+ * ------------------------------------------------------------------ */
+const TJS_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2';
+const TJS_URL_LEGACY = 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+const WEBLLM_URL = 'https://esm.run/@mlc-ai/web-llm';
+
+const LocalAI = {
+  api: null,          // 'v3' | 'v2'
+  tjs: null,
+  captioner: null,
+  captionModel: null,
+  vqa: null,
+  vqaModel: null,
+  llm: null,
+  llmModel: null,
+  busy: false,       // an answer/description is running
+  loading: false,    // a model asset is downloading/initialising
+  lastCaption: '',
+  lastCaptionAt: 0,
+  caps: { webgpu: false, memory: null, threads: 2 }
+};
+
+/** Bilingual one-liner for the local-AI panel. */
+function L2(en, si) { return prefs.language === 'si' ? si : en; }
+
+/** Ensure a caption reads as its own sentence before it is joined into an answer. */
+function sentence(text) {
+  const t = String(text || '').trim();
+  if (!t) return '';
+  return /[.!?…]$/.test(t) ? t : t + '.';
+}
+
+function isLowMemory() {
+  const m = LocalAI.caps.memory;
+  return typeof m === 'number' && m > 0 && m < 4;
+}
+
+function setModelStatus(text, pct) {
+  $('modelStatus').textContent = text;
+  if (typeof pct === 'number' && !Number.isNaN(pct)) {
+    const el = $('modelProgress');
+    el.value = clamp(pct, 0, 100);
+  }
+  // Progress percentages are not announced: too noisy for a screen reader.
+  if (text && !/%/.test(text)) live(text);
+}
+
+function updateModelKv() {
+  $('kvCaption').textContent = LocalAI.captioner ? 'ready · ' + shortModel(LocalAI.captionModel) : 'not loaded';
+  $('kvVqa').textContent = LocalAI.vqa ? 'ready · ' + shortModel(LocalAI.vqaModel) : 'not loaded';
+  $('kvLlm').textContent = LocalAI.llm ? 'ready · ' + shortModel(LocalAI.llmModel) : 'not loaded';
+  const locked = LocalAI.busy || LocalAI.loading;
+  $('btnLoadVqa').disabled = locked || !!LocalAI.vqa;
+  $('btnLoadLlm').disabled = locked || !!LocalAI.llm || !LocalAI.caps.webgpu || isLowMemory();
+  $('btnDescribe').disabled = locked;
+  if (LocalAI.llm) $('btnLoadLlm').textContent = 'Local chat ready';
+  else $('btnLoadLlm').textContent = 'Enable local chat';
+  if (LocalAI.vqa) $('btnLoadVqa').textContent = 'Question model ready';
+  else $('btnLoadVqa').textContent = 'Prepare question model';
+}
+
+function shortModel(id) {
+  if (!id) return '';
+  const tail = String(id).split('/').pop() || id;
+  return tail.length > 26 ? tail.slice(0, 24) + '…' : tail;
+}
+
+async function detectDeviceCapabilities() {
+  const c = LocalAI.caps;
+  c.memory = typeof navigator.deviceMemory === 'number' ? navigator.deviceMemory : null;
+  c.threads = clamp(navigator.hardwareConcurrency || 2, 1, 4);
+
+  $('chipMemory').textContent = c.memory ? `Memory: ~${c.memory} GB` : 'Memory: unknown';
+  $('chipMemory').className = 'chip ' + (c.memory && c.memory < 4 ? 'warn' : 'ok');
+
+  $('chipNet').textContent = navigator.onLine ? 'Network: online' : 'Network: offline';
+  $('chipNet').className = 'chip ' + (navigator.onLine ? 'ok' : 'warn');
+
+  let gpu = false;
+  if (navigator.gpu && navigator.gpu.requestAdapter) {
+    try {
+      const adapter = await navigator.gpu.requestAdapter();
+      gpu = !!adapter;
+    } catch (_) { gpu = false; }
+  }
+  c.webgpu = gpu;
+  $('chipGpu').textContent = gpu ? 'WebGPU: available' : 'WebGPU: unavailable';
+  $('chipGpu').className = 'chip ' + (gpu ? 'ok' : 'no');
+
+  if (!gpu) {
+    $('btnLoadLlm').disabled = true;
+    $('btnLoadLlm').title = 'The local chat model needs WebGPU.';
+  }
+  if (isLowMemory()) {
+    $('btnLoadLlm').disabled = true;
+    $('btnLoadLlm').title = 'Not enough memory reported for a local chat model.';
+    setModelStatus(L2(
+      'This device reports limited memory. Captioning will use the smallest settings, and the local chat model stays off.',
+      'මෙම උපාංගයේ මතකය අඩුය. කුඩාම ආකෘතිය භාවිතා වන අතර දේශීය chat ආකෘතිය ක්‍රියා විරහිතයි.'), 0);
+  }
+  return c;
+}
+
+/** Load Transformers.js (v3 with WebGPU; v2 as a fallback runtime). */
+async function ensureTransformers() {
+  if (LocalAI.tjs) return LocalAI.tjs;
+  setModelStatus(L2('Loading the on-device AI runtime…', 'දේශීය AI ධාවන කාලය පූරණය වෙමින්…'), 3);
+
+  try {
+    const mod = await import(TJS_URL);
+    mod.env.allowLocalModels = false;
+    mod.env.useBrowserCache = true;
+    if (mod.env.backends && mod.env.backends.onnx && mod.env.backends.onnx.wasm) {
+      mod.env.backends.onnx.wasm.numThreads = LocalAI.caps.threads;
+    }
+    LocalAI.tjs = mod;
+    LocalAI.api = 'v3';
+  } catch (err) {
+    console.warn('v3 runtime unavailable, falling back to v2', err);
+    const mod = await import(TJS_URL_LEGACY);
+    mod.env.allowLocalModels = false;
+    mod.env.useBrowserCache = true;
+    LocalAI.tjs = mod;
+    LocalAI.api = 'v2';
+  }
+  return LocalAI.tjs;
+}
+
+/** Aggregate download progress into one bar. */
+function makeProgress(label) {
+  const perFile = new Map();
+  let lastPct = 0;
+  return (p) => {
+    if (!p) return;
+    if (p.status === 'progress' && p.file) {
+      const pct = p.total ? (p.loaded / p.total) * 100 : 0;
+      perFile.set(p.file, pct);
+      const vals = [...perFile.values()];
+      const avg = vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length);
+      lastPct = Math.max(lastPct, Math.round(avg));
+      const name = String(p.file).split('/').pop();
+      setModelStatus(`${label}: ${name} · ${lastPct}%  (cached next time)`, lastPct);
+    } else if (p.status === 'download' && p.file) {
+      setModelStatus(`${label}: preparing ${String(p.file).split('/').pop()}…`, lastPct);
+    } else if (p.status === 'ready') {
+      setModelStatus(`${label}: preparing…`, 100);
+    } else if (p.status === 'done') {
+      setModelStatus(`${label}: ready.`, 100);
+    }
+  };
+}
+
+/** Build a Transformers.js pipeline with WebGPU → WASM fallback. */
+async function buildPipeline(task, model, label) {
+  const tjs = await ensureTransformers();
+  const cb = makeProgress(label);
+  const attempts = [];
+
+  // Quantised first (small download, fast start), then unquantised if the model
+  // has no quantised weights. WebGPU is tried before WASM.
+  if (LocalAI.api === 'v3') {
+    if (LocalAI.caps.webgpu && !isLowMemory()) {
+      attempts.push({ device: 'webgpu', dtype: 'q4' });
+      attempts.push({ device: 'webgpu', dtype: 'fp16' });
+    }
+    attempts.push({ device: 'wasm', dtype: 'q8' });
+    attempts.push({ device: 'wasm' });
+  } else {
+    attempts.push({ quantized: true });
+    attempts.push({ quantized: false });
+  }
+
+  let lastErr = null;
+  for (const a of attempts) {
+    try {
+      const opts = { progress_callback: cb };
+      if (LocalAI.api === 'v3') {
+        opts.device = a.device;
+        if (a.dtype) opts.dtype = a.dtype;
+      } else {
+        opts.quantized = !!a.quantized;
+      }
+      const pipe = await tjs.pipeline(task, model, opts);
+      if (a.device) setModelStatus(`${label}: running on ${a.device.toUpperCase()}.`, 100);
+      return pipe;
+    } catch (err) {
+      lastErr = err;
+      console.warn(`Pipeline attempt failed (${task}, ${JSON.stringify(a)})`, err);
+    }
+  }
+  throw lastErr || new Error('Model could not be started');
+}
+
+async function loadCaptioner() {
+  const model = prefs.captionModel || 'Xenova/vit-gpt2-image-captioning';
+  if (LocalAI.captioner && LocalAI.captionModel === model) return LocalAI.captioner;
+  if (LocalAI.busy && LocalAI.captioner) return LocalAI.captioner;
+
+  // One vision model at a time on low-memory devices.
+  if (isLowMemory() && LocalAI.vqa) await dropVqa();
+
+  LocalAI.loading = true;
+  updateModelKv();
+  try {
+    const pipe = await buildPipeline('image-to-text', model, L2('Caption model', 'විස්තර ආකෘතිය'));
+    LocalAI.captioner = pipe;
+    LocalAI.captionModel = model;
+    setModelStatus(L2('Caption model ready. It is cached for the next visit.', 'විස්තර ආකෘතිය සූදානම්. ඊළඟ වතාවට cache වේ.'), 100);
+    return pipe;
+  } finally {
+    LocalAI.loading = false;
+    updateModelKv();
+  }
+}
+
+async function loadVqa() {
+  const model = 'Xenova/vilt-b32-finetuned-vqa';
+  if (LocalAI.vqa && LocalAI.vqaModel === model) return LocalAI.vqa;
+
+  if (isLowMemory() && LocalAI.captioner) await dropCaptioner();
+
+  LocalAI.loading = true;
+  updateModelKv();
+  try {
+    const pipe = await buildPipeline('visual-question-answering', model, L2('Question model', 'ප්‍රශ්න ආකෘතිය'));
+    LocalAI.vqa = pipe;
+    LocalAI.vqaModel = model;
+    setModelStatus(L2('Question model ready.', 'ප්‍රශ්න ආකෘතිය සූදානම්.'), 100);
+    return pipe;
+  } finally {
+    LocalAI.loading = false;
+    updateModelKv();
+  }
+}
+
+async function loadLocalLlm() {
+  if (!LocalAI.caps.webgpu) {
+    throw new Error(L2('This device does not support WebGPU, so the local chat model is unavailable.',
+      'මෙම උපාංගය WebGPU සහාය නොදක්වයි, එබැවින් දේශීය chat ආකෘතිය නොමැත.'));
+  }
+  if (isLowMemory()) {
+    throw new Error(L2('This device reports too little memory for a local chat model.',
+      'දේශීය chat ආකෘතියට මෙම උපාංගයේ මතකය ප්‍රමාණවත් නොවේ.'));
+  }
+  const model = prefs.llmModel || 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC';
+  if (LocalAI.llm && LocalAI.llmModel === model) return LocalAI.llm;
+
+  LocalAI.loading = true;
+  updateModelKv();
+  try {
+    setModelStatus(L2('Loading the local chat runtime…', 'දේශීය chat ධාවන කාලය පූරණය වෙමින්…'), 4);
+    const webllm = await import(WEBLLM_URL);
+    const engine = new webllm.MLCEngine();
+    engine.setInitProgressCallback?.((r) => {
+      const pct = typeof r.progress === 'number' ? Math.round(r.progress * 100) : 0;
+      setModelStatus(L2('Local chat model: ', 'දේශීය chat ආකෘතිය: ') + (r.text || '') , pct);
+    });
+    await engine.reload(model);
+    LocalAI.llm = engine;
+    LocalAI.llmModel = model;
+    setModelStatus(L2('Local chat model ready. It stays in memory until you unload it.',
+      'දේශීය chat ආකෘතිය සූදානම්.'), 100);
+    return engine;
+  } finally {
+    LocalAI.loading = false;
+    updateModelKv();
+  }
+}
+
+async function dropCaptioner() {
+  const pipe = LocalAI.captioner;
+  LocalAI.captioner = null;
+  LocalAI.captionModel = null;
+  try { if (pipe && pipe.dispose) await pipe.dispose(); } catch (_) {}
+}
+
+async function dropVqa() {
+  const pipe = LocalAI.vqa;
+  LocalAI.vqa = null;
+  LocalAI.vqaModel = null;
+  try { if (pipe && pipe.dispose) await pipe.dispose(); } catch (_) {}
+}
+
+async function unloadLocalModels() {
+  LocalAI.loading = true;
+  updateModelKv();
+  try {
+    if (LocalAI.llm && LocalAI.llm.unload) { try { await LocalAI.llm.unload(); } catch (_) {} }
+    LocalAI.llm = null;
+    LocalAI.llmModel = null;
+    await dropCaptioner();
+    await dropVqa();
+    LocalAI.lastCaption = '';
+    $('localAnswer').textContent = '';
+    setModelStatus(L2('Local models unloaded and memory released. Downloads stay cached.',
+      'දේශීය ආකෘති ඉවත් කර මතකය නිදහස් කළා. බාගැනීම් cache හි පවතී.'), 0);
+  } finally {
+    LocalAI.loading = false;
+    updateModelKv();
+    speak(L2('Local models unloaded.', 'දේශීය ආකෘති ඉවත් කළා.'), { priority: 1, force: true });
+  }
+}
+
+function detectionsSummary() {
+  const list = (V.lastDetections || []).slice(0, 4);
+  if (!list.length) return '';
+  const zoneWord = ZONE_PHRASE[prefs.language === 'si' ? 'si' : 'en'];
+  return list.map((d) => `${nounFor(d.name)} ${zoneWord[d.zone]}`).join(', ');
+}
+
+function composeLocalAnswer(question, caption, vqaAnswer) {
+  const si = prefs.language === 'si';
+  const bits = [];
+  if (vqaAnswer) {
+    bits.push(si ? `ප්‍රශ්නයට ගැලපෙන පිළිතුර (ආසන්න): ${vqaAnswer}.` : `Likely answer: ${vqaAnswer}.`);
+  }
+  if (caption) {
+    const cap = sentence(caption);
+    bits.push(si ? `රූපයේ ආසන්න විස්තරය: ${cap}` : `The view appears to show: ${cap}`);
+  }
+  const dets = detectionsSummary();
+  if (dets) bits.push(si ? `හඳුනාගත් දේ: ${dets}.` : `The detector reports ${dets}.`);
+  if (!bits.length) {
+    bits.push(si ? 'මට මෙම රූපය විස්තර කළ නොහැකි විය.' : 'I could not describe this frame on this device.');
+  }
+  bits.push(si
+    ? 'මෙය ආසන්න තක්සේරුවක් පමණි. මාර්ගය ආරක්ෂිත බවක් මින් තහවුරු නොවේ.'
+    : 'That is an approximate reading, not a verified description — and it does not mean the way is clear.');
+  return bits.join(' ');
+}
+
+async function composeWithLlm(question, caption) {
+  const engine = LocalAI.llm;
+  if (!engine) return null;
+  const sys = 'You describe a single camera frame to a blind user. Use at most two short sentences. ' +
+    'Mention positions (left, centre, right) when you can. Never say the way is clear or safe. ' +
+    'If the information is weak, say you are unsure.';
+  const dets = detectionsSummary();
+  const user =
+    `Detector labels: ${dets || 'none'}.
+` +
+    `Caption model output: ${caption || 'none'}.
+` +
+    `Question: ${question || 'Describe what is in front of me.'}`;
+  try {
+    const reply = await engine.chat.completions.create({
+      messages: [
+        { role: 'system', content: sys },
+        { role: 'user', content: user }
+      ],
+      temperature: 0.2,
+      max_tokens: 110
+    });
+    const text = reply && reply.choices && reply.choices[0] && reply.choices[0].message
+      ? String(reply.choices[0].message.content || '').trim()
+      : '';
+    return text || null;
+  } catch (err) {
+    console.warn('Local chat failed', err);
+    return null;
+  }
+}
+
+/**
+ * Answer a question with on-device models only.
+ * Order: optional VQA → caption → optional local LLM → template composition.
+ * Detection keeps running throughout; nothing is uploaded.
+ */
+async function answerOnDevice(question) {
+  const out = $('aiAnswer');
+  const localOut = $('localAnswer');
+  const q = (question || '').trim();
+
+  if (!prefs.localAi) {
+    const msg = L2('On-device AI is switched off in Settings.', 'දේශීය AI සැකසුම්වලින් ක්‍රියා විරහිතයි.');
+    setAnswer(out, msg); speak(msg, { priority: 2 });
+    return;
+  }
+  if (!V.stream) {
+    setAnswer(out, t('cameraNeeded'));
+    speak(t('cameraNeeded'), { priority: 2 });
+    return;
+  }
+  if (LocalAI.busy || LocalAI.loading) {
+    const msg = L2('A model is still loading. Try again in a moment.', 'ආකෘතියක් තවම පූරණය වෙමින්. මොහොතකින් නැවත උත්සාහ කරන්න.');
+    setAnswer(out, msg); return;
+  }
+
+  const canvas = captureFrame(768, 0.85);
+  if (!canvas) { setAnswer(out, t('cameraNeeded')); return; }
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+  LocalAI.busy = true;
+  updateModelKv();
+  setAnswer(out, L2('Thinking on this device…', 'මෙම උපාංගයේ සිතමින්…'));
+  speak(L2('Working on it.', 'කටයුතු කරමින්.'), { priority: 1 });
+  if (!navigator.onLine) {
+    setModelStatus(L2('You are offline. Only already-downloaded models can run.',
+      'ඔබ නොබැඳිව සිටී. දැනටමත් බාගත කළ ආකෘති පමණක් ක්‍රියා කරයි.'), 0);
+  }
+
+  let caption = '';
+  let vqaAnswer = null;
+  let usedLlm = false;
+  let hardFail = 0;
+  let lastError = null;
+
+  try {
+    // 1) visual question answering (short questions only, skipped on low memory)
+    if (prefs.useVqa && q && !isLowMemory()) {
+      try {
+        const pipe = await loadVqa();
+        const res = await pipe(dataUrl, q);
+        const best = Array.isArray(res) ? res[0] : res;
+        if (best && best.answer) {
+          const score = typeof best.score === 'number' ? best.score : 1;
+          vqaAnswer = score >= 0.12 ? String(best.answer).trim() : null;
+        }
+      } catch (err) {
+        console.warn('VQA unavailable', err);
+        hardFail++; lastError = err;
+      }
+    }
+
+    // 2) caption the frame (always, as context and fallback)
+    try {
+      const pipe = await loadCaptioner();
+      const res = await pipe(dataUrl, { max_new_tokens: 48 });
+      const first = Array.isArray(res) ? res[0] : res;
+      caption = String((first && (first.generated_text || first.text)) || '').trim();
+      if (caption) {
+        LocalAI.lastCaption = caption;
+        LocalAI.lastCaptionAt = Date.now();
+        localOut.textContent = L2('Caption: ', 'විස්තරය: ') + caption;
+      }
+    } catch (err) {
+      console.warn('Captioner unavailable', err);
+      hardFail++; lastError = err;
+    }
+
+    // 3) optional local conversation model
+    let llmText = null;
+    if (LocalAI.llm) {
+      llmText = await composeWithLlm(q, caption);
+      usedLlm = !!llmText;
+    }
+
+    if (hardFail >= 2 && !caption && !vqaAnswer) throw lastError || new Error('models failed');
+
+    const answer = usedLlm
+      ? llmText + (caption ? '\n\n' + L2('On-device caption: ', 'දේශීය විස්තරය: ') + sentence(caption) : '')
+      : composeLocalAnswer(q, caption, vqaAnswer);
+
+    setAnswer(out, answer);
+    speak(answer, { priority: 2, force: true });
+    live(answer);
+    setModelStatus(L2('Answer produced on this device. Camera detection kept running.',
+      'පිළිතුර මෙම උපාංගයේ නිපදවන ලදී.'), 100);
+  } catch (err) {
+    console.error('On-device answer failed', err);
+    const msg = L2(
+      'The on-device model could not start. Check your connection for the first download, or use cloud AI. Object detection is unaffected.',
+      'දේශීය ආකෘතිය ආරම්භ කළ නොහැකි විය. පළමු බාගැනීමට අන්තර්ජාලය අවශ්‍යයි. වස්තු හඳුනාගැනීම බලපෑමට ලක් නොවේ.');
+    setAnswer(out, msg);
+    setModelStatus(msg, 0);
+    speak(msg, { priority: 2 });
+  } finally {
+    LocalAI.busy = false;
+    updateModelKv();
+  }
+}
+
+/** Quick "what is in front of me" with the caption model only. */
+async function describeOnDevice() {
+  const localOut = $('localAnswer');
+  if (!V.stream) {
+    const msg = t('cameraNeeded');
+    setAnswer(localOut, msg); speak(msg, { priority: 2 }); return;
+  }
+  if (LocalAI.busy || LocalAI.loading) { setAnswer(localOut, L2('A model is still loading…', 'ආකෘතියක් තවම පූරණය වෙමින්…')); return; }
+
+  const canvas = captureFrame(768, 0.85);
+  if (!canvas) return;
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+  LocalAI.busy = true;
+  updateModelKv();
+  setAnswer(localOut, L2('Looking at this frame on device…', 'මෙම රූපය දේශීයව පරීක්ෂා කරමින්…'));
+  speak(L2('Describing.', 'විස්තර කරමින්.'), { priority: 1 });
+
+  try {
+    const pipe = await loadCaptioner();
+    const res = await pipe(dataUrl, { max_new_tokens: 40 });
+    const first = Array.isArray(res) ? res[0] : res;
+    const caption = String((first && (first.generated_text || first.text)) || '').trim();
+    if (!caption) throw new Error('empty caption');
+
+    LocalAI.lastCaption = caption;
+    LocalAI.lastCaptionAt = Date.now();
+
+    const dets = detectionsSummary();
+    const text = L2(
+      `Approximately: ${sentence(caption)}${dets ? ' The detector also reports ' + dets + '.' : ''} This is a rough description, not a guarantee that the area is clear.`,
+      `ආසන්න වශයෙන්: ${sentence(caption)}${dets ? ' හඳුනාගත් දේ: ' + dets + '.' : ''} මෙය රළු විස්තරයක් පමණි.`);
+
+    $('localAnswer').textContent = text;
+    speak(text, { priority: 2, force: true });
+    live(text);
+    setModelStatus(L2('Description finished. Camera detection kept running.',
+      'විස්තරය අවසන්. වස්තු හඳුනාගැනීම දිගටම ක්‍රියාත්මකයි.'), 100);
+  } catch (err) {
+    console.error(err);
+    const msg = L2('The description model could not run on this device.', 'විස්තර ආකෘතිය මෙම උපාංගයේ ක්‍රියා කළ නොහැක.');
+    setAnswer($('localAnswer'), msg);
+    setModelStatus(msg, 0);
+    speak(msg, { priority: 2 });
+  } finally {
+    LocalAI.busy = false;
+    updateModelKv();
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 7. Frame capture + Ask AI
+ * ------------------------------------------------------------------ */
+const captureCanvas = document.createElement('canvas');
+
+function captureFrame(maxSide = 1280, quality = 0.8) {
+  if (!V.stream || videoEl.readyState < 2) return null;
+  const vw = videoEl.videoWidth;
+  const vh = videoEl.videoHeight;
+  if (!vw || !vh) return null;
+
+  const scale = Math.min(1, maxSide / Math.max(vw, vh));
+  captureCanvas.width = Math.round(vw * scale);
+  captureCanvas.height = Math.round(vh * scale);
+  const ctx = captureCanvas.getContext('2d');
+  ctx.drawImage(videoEl, 0, 0, captureCanvas.width, captureCanvas.height);
+  return captureCanvas;
+}
+
+async function askAssistant(question) {
+  const q = (question || '').trim();
+  const out = $('aiAnswer');
+
+  if (!q) {
+    const msg = prefs.language === 'si' ? 'කරුණාකර ප්‍රශ්නයක් ලියන්න හෝ කියන්න.' : 'Please type or say a question first.';
+    setAnswer(out, msg);
+    speak(msg, { priority: 1 });
+    return;
+  }
+  // Local processing is the default; the cloud path is opt-in.
+  if (prefs.aiEngine === 'local') return answerOnDevice(q);
+  return askCloud(q);
+}
+
+async function askCloud(question) {
+  const q = (question || '').trim();
+  const out = $('aiAnswer');
+
+  if (!V.stream) {
+    setAnswer(out, t('cameraNeeded'));
+    speak(t('cameraNeeded'), { priority: 2 });
+    return;
+  }
+  if (!prefs.proxyUrl) {
+    const msg = t('needProxy');
+    setAnswer(out, msg);
+    speak(msg, { priority: 2 });
+    return;
+  }
+
+  const canvas = captureFrame(1024, 0.8);
+  if (!canvas) {
+    setAnswer(out, t('cameraNeeded'));
+    return;
+  }
+
+  if (prefs.askConsent) {
+    const ok = await askConsent();
+    if (!ok) {
+      setAnswer(out, prefs.language === 'si'
+        ? 'ක්ලවුඩ් ඉල්ලීම අවලංගු කළා. දේශීය හඳුනාගැනීම දිගටම ක්‍රියාත්මකයි.'
+        : 'Cloud request cancelled. Local object detection keeps running.');
+      return;
+    }
+  }
+
+  setAnswer(out, t('sending'));
+  speak(t('sending'), { priority: 1 });
+  $('btnAsk').disabled = true;
+  $('btnAskVoice').disabled = true;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+
+  try {
+    const res = await fetch(prefs.proxyUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        question: q,
+        image: canvas.toDataURL('image/jpeg', 0.8),
+        language: prefs.language,
+        context: 'The image is a single camera frame from a blind user’s phone. Answer briefly and concretely, describing positions (left, centre, right) and colours. Never claim the path is safe.'
+      })
+    });
+    clearTimeout(timeout);
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    const answer =
+      (typeof data.answer === 'string' && data.answer) ||
+      (typeof data.text === 'string' && data.text) ||
+      (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ||
+      '';
+
+    if (!answer) throw new Error('empty');
+
+    setAnswer(out, answer);
+    speak(answer, { priority: 2, force: true });
+    live(answer);
+  } catch (err) {
+    clearTimeout(timeout);
+    console.warn('AI request failed', err);
+    const msg = t('aiFailed');
+    setAnswer(out, msg);
+    speak(msg, { priority: 2 });
+  } finally {
+    $('btnAsk').disabled = false;
+    $('btnAskVoice').disabled = false;
+  }
+}
+
+/** Accessible consent dialog using <dialog>. Resolves true/false. */
+function askConsent() {
+  return new Promise((resolve) => {
+    const dlg = document.createElement('dialog');
+    dlg.setAttribute('aria-labelledby', 'consentTitle');
+    dlg.innerHTML = `
+      <form method="dialog" style="padding:20px 18px">
+        <h2 id="consentTitle" style="margin:0 0 10px;font-size:16.5px">${t('consentTitle')}</h2>
+        <p style="margin:0 0 8px;font-size:14px;color:#cfe3fb;line-height:1.6">${t('consentBody')}</p>
+        <p style="margin:0 0 16px;font-size:12.5px;color:#8ea7c6">${escapeHtml(prefs.proxyUrl)}</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button value="yes" class="btn primary" style="flex:1">${t('consentAccept')}</button>
+          <button value="no" class="btn ghost" style="flex:1" autofocus>${t('consentDecline')}</button>
+        </div>
+      </form>`;
+    document.body.appendChild(dlg);
+    speak(`${t('consentTitle')} ${t('consentBody')}`, { priority: 3, force: true });
+
+    const finish = (val) => {
+      try { dlg.close(); } catch (_) {}
+      dlg.remove();
+      resolve(val);
+    };
+    dlg.addEventListener('close', () => {
+      const val = dlg.returnValue === 'yes';
+      dlg.remove();
+      resolve(val);
+    });
+    dlg.showModal();
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * 8. OCR (Tesseract.js, loaded on demand)
+ * ------------------------------------------------------------------ */
+const OCR = { worker: null, lang: null, lastText: '' };
+
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    s.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('Tesseract missing'));
+    s.onerror = () => reject(new Error('Tesseract failed to load'));
+    document.head.appendChild(s);
+  });
+}
+
+async function ensureOcrWorker(lang) {
+  const wanted = lang || 'eng';
+  if (OCR.worker && OCR.lang === wanted) return OCR.worker;
+
+  if (OCR.worker) {
+    try { await OCR.worker.terminate(); } catch (_) {}
+    OCR.worker = null;
+  }
+
+  const Tesseract = await loadTesseract();
+  const options = {
+    langPath: 'https://tessdata.projectnaptha.com/4.0.0',
+    logger: (m) => {
+      if (m && m.status === 'recognizing text') {
+        $('ocrStatus').textContent = `Recognising… ${Math.round((m.progress || 0) * 100)}%`;
+      }
+    }
+  };
+
+  try {
+    OCR.worker = await Tesseract.createWorker(wanted, 1, options);
+    OCR.lang = wanted;
+  } catch (err) {
+    if (wanted !== 'eng') {
+      // Documented fallback: Sinhala data may be unavailable.
+      $('ocrStatus').textContent = 'Sinhala text data is unavailable — using English recognition instead.';
+      OCR.worker = await Tesseract.createWorker('eng', 1, options);
+      OCR.lang = 'eng';
+    } else {
+      throw err;
+    }
+  }
+  return OCR.worker;
+}
+
+async function runOcr() {
+  const out = $('ocrText');
+  const status = $('ocrStatus');
+
+  if (!V.stream) {
+    const msg = t('cameraNeeded');
+    setAnswer(out, msg);
+    speak(msg, { priority: 2 });
+    return;
+  }
+
+  const canvas = captureFrame(1600, 0.92);
+  if (!canvas) { setAnswer(out, t('cameraNeeded')); return; }
+
+  $('btnOcr').disabled = true;
+  status.textContent = 'Starting text recognition…';
+  speak(t('reading'), { priority: 1 });
+
+  try {
+    const worker = await ensureOcrWorker(prefs.ocrLang);
+    status.textContent = 'Recognising…';
+    const { data } = await worker.recognize(canvas);
+    const text = (data && data.text ? data.text : '').replace(/[ \t]+\n/g, '\n').trim();
+
+    if (!text) {
+      status.textContent = t('noTextFound');
+      setAnswer(out, t('noTextFound'));
+      speak(t('noTextFound'), { priority: 2 });
+      return;
+    }
+
+    OCR.lastText = text;
+    $('btnOcrRepeat').disabled = false;
+    setAnswer(out, text);
+    status.textContent = `${text.split(/\s+/).filter(Boolean).length} words recognised.`;
+    speak(text, { priority: 2, force: true });
+    live('Text recognised: ' + text);
+  } catch (err) {
+    console.warn('OCR failed', err);
+    status.textContent = t('ocrFailed');
+    setAnswer(out, t('ocrFailed'));
+    speak(t('ocrFailed'), { priority: 2 });
+  } finally {
+    $('btnOcr').disabled = false;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 9. Voice commands
+ * ------------------------------------------------------------------ */
+const SR = { rec: null, mode: null, active: false };
+
+function getRecognition() {
+  const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Ctor) return null;
+  if (SR.rec) return SR.rec;
+
+  const rec = new Ctor();
+  rec.continuous = false;
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  rec.lang = prefs.language === 'si' ? 'si-LK' : 'en-US';
+
+  rec.onstart = () => {
+    SR.active = true;
+    $('btnVoiceCmd').textContent = 'Listening…';
+  };
+  rec.onerror = (e) => {
+    SR.active = false;
+    $('btnVoiceCmd').textContent = 'Voice command';
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      const msg = t('micDenied');
+      setStatus(msg, 'error');
+      speak(msg, { priority: 2 });
+    } else if (e.error === 'no-speech') {
+      const msg = t('listenFailed');
+      speak(msg, { priority: 1 });
+    }
+  };
+  rec.onend = () => {
+    SR.active = false;
+    $('btnVoiceCmd').textContent = 'Voice command';
+    $('btnAskVoice').textContent = 'Ask by voice';
+  };
+  rec.onresult = (event) => {
+    // Drop anything captured while the assistant was speaking (feedback loop guard).
+    if (Date.now() < Speech.mutedUntil) return;
+    const transcript = (event.results[0][0].transcript || '').trim();
+    if (!transcript) return;
+    if (SR.mode === 'question') handleVoiceQuestion(transcript);
+    else handleVoiceCommand(transcript);
+  };
+
+  SR.rec = rec;
+  return rec;
+}
+
+function startRecognition(mode) {
+  // Never listen while speaking: avoids feedback loops.
+  if (Speech.speaking) {
+    stopSpeech();
+    setTimeout(() => startRecognition(mode), 260);
+    return;
+  }
+  const rec = getRecognition();
+  if (!rec) {
+    const msg = t('recognitionUnsupported');
+    setStatus(msg, 'error');
+    speak(msg, { priority: 2 });
+    return;
+  }
+  try { rec.stop(); } catch (_) {}
+  SR.mode = mode;
+  rec.lang = prefs.language === 'si' ? 'si-LK' : 'en-US';
+  try {
+    rec.start();
+    if (mode === 'question') $('btnAskVoice').textContent = 'Listening…';
+    speak(t('listening'), { priority: 3 });
+  } catch (e) {
+    // start() throws if already running
+    console.warn(e);
+  }
+}
+
+function normalize(s) {
+  return s.toLowerCase().replace(/[.,!?;:]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function handleVoiceCommand(raw) {
+  const text = normalize(raw);
+  const L = prefs.language;
+
+  const is = (...words) => words.some((w) => text === w || text.startsWith(w + ' ') || text.includes(' ' + w));
+
+  // Sinhala command words
+  if (L === 'si') {
+    if (text.includes('අරඹන්න') || text.includes('ආරම්භ')) return startVision();
+    if (text.includes('නවත්වන්න') || text.includes('නතර')) return stopVision();
+    if (text.includes('විරාම')) return pauseVision();
+    if (text.includes('දිගටම') || text.includes('නැවත අරඹ')) return resumeVision();
+    if (text.includes('කියවන්න')) return runOcr();
+    if (text.includes('නැවත')) return repeatLast();
+  }
+
+  if (is('start vision', 'start', 'begin vision', 'start camera')) return startVision();
+  if (is('stop vision', 'stop', 'stop camera', 'close camera')) return stopVision();
+  if (is('pause', 'pause vision', 'pause detection')) return pauseVision();
+  if (is('resume', 'resume vision', 'continue')) return resumeVision();
+  if (is('read text', 'read', 'read this', 'read the text', 'ocr')) return runOcr();
+  if (is('repeat', 'repeat last', 'repeat last alert', 'say again')) return repeatLast();
+  if (is('describe this view', 'describe the view', 'describe what you see', 'what do you see')) return describeOnDevice();
+  if (is('ask ai', 'ask the assistant')) { $('aiQuestion').focus(); speak('Ask your question, then press Ask about this view.', { priority: 1 }); return; }
+  if (is('mute', 'sound off', 'turn sound off', 'silence')) return toggleMute(true);
+  if (is('unmute', 'sound on')) return toggleMute(false);
+  if (is('settings', 'open settings')) return openSettings();
+
+  // Anything that looks like a question goes to the assistant.
+  if (/\b(what|where|who|which|how|is there|describe|tell me|read this sign|colour|color)\b/.test(text)) {
+    $('aiQuestion').value = raw;
+    return askAssistant(raw);
+  }
+
+  speak(t('unknownCommand'), { priority: 1 });
+}
+
+function handleVoiceQuestion(raw) {
+  $('aiQuestion').value = raw;
+  live('Question: ' + raw);
+  askAssistant(raw);
+}
+
+function repeatLast() {
+  if (!Speech.lastAlertText) {
+    speak(t('noLastAlert'), { priority: 1 });
+    live(t('noLastAlert'));
+    return;
+  }
+  speak(Speech.lastAlertText, { priority: 2, force: true, alert: false });
+  live(Speech.lastAlertText);
+}
+
+function toggleMute(forceState) {
+  prefs.muted = typeof forceState === 'boolean' ? forceState : !prefs.muted;
+  savePrefs();
+  setAudioPill();
+  $('btnMute').textContent = prefs.muted ? 'Unmute speech' : 'Mute speech';
+  $('btnMute').setAttribute('aria-pressed', String(prefs.muted));
+  if (prefs.muted) stopSpeech();
+  live(prefs.muted ? t('mutedOn') : t('mutedOff'));
+  if (!prefs.muted) speak(t('mutedOff'), { priority: 1, force: true });
+}
+
+/* ------------------------------------------------------------------ *
+ * 10. Settings & UI wiring
+ * ------------------------------------------------------------------ */
+function openSettings() {
+  const dlg = $('settingsDialog');
+  syncSettingsUI();
+  if (typeof dlg.showModal === 'function') dlg.showModal();
+  else dlg.setAttribute('open', '');
+}
+
+function syncSettingsUI() {
+  $('setLanguage').value = prefs.language;
+  $('setRate').value = prefs.rate;
+  $('rateVal').textContent = `${Number(prefs.rate).toFixed(2).replace(/0$/, '')}×`;
+  $('setVolume').value = prefs.volume;
+  $('volVal').textContent = `${Math.round(prefs.volume * 100)}%`;
+  $('setAutoAlerts').checked = prefs.autoAlerts;
+  $('setVibration').checked = prefs.vibration;
+  $('setSensitivity').value = prefs.sensitivity;
+  $('setConfidence').value = prefs.confidence;
+  $('confVal').textContent = `${Math.round(prefs.confidence * 100)}%`;
+  $('setOcrLang').value = prefs.ocrLang;
+  $('setEngine').value = prefs.aiEngine;
+  $('setLocalAi').checked = prefs.localAi;
+  $('setUseVqa').checked = prefs.useVqa;
+  $('setCaptionModel').value = prefs.captionModel;
+  $('setLlmModel').value = prefs.llmModel;
+  document.querySelectorAll('input[name="aiEngine"]').forEach((r) => {
+    r.checked = r.value === prefs.aiEngine;
+  });
+  $('setProxy').value = prefs.proxyUrl;
+  $('setAskConsent').checked = prefs.askConsent;
+  $('setKeepAwake').checked = prefs.keepAwake;
+  $('setEmergency').value = prefs.emergencyNumber;
+  $('setEmergencyLabel').value = prefs.emergencyLabel;
+  loadVoices();
+  if (Speech.voices.length) $('setVoice').value = prefs.voiceURI || '';
+  updateEmergencyButton();
+  applySimpleMode();
+  setAudioPill();
+}
+
+function updateEmergencyButton() {
+  const btn = $('btnEmergency');
+  if (prefs.emergencyNumber) {
+    btn.hidden = false;
+    btn.href = `tel:${encodeURIComponent(prefs.emergencyNumber.replace(/\s+/g, ''))}`;
+    btn.textContent = prefs.emergencyLabel
+      ? `Call ${prefs.emergencyLabel}`
+      : 'Call emergency contact';
+    btn.setAttribute('aria-label', `Call ${prefs.emergencyLabel || 'emergency contact'} at ${prefs.emergencyNumber}`);
+  } else {
+    btn.hidden = true;
+    btn.removeAttribute('href');
+  }
+}
+
+function applySimpleMode() {
+  document.body.classList.toggle('simple', !!prefs.simpleMode);
+  const btn = $('btnSimple');
+  btn.textContent = prefs.simpleMode ? 'Full mode' : 'Simple mode';
+  btn.setAttribute('aria-pressed', String(!!prefs.simpleMode));
+}
+
+function applyThreshold() {
+  if (V.detector && V.detector.setOptions) {
+    try { V.detector.setOptions({ scoreThreshold: clamp(prefs.confidence, 0.15, 0.95) }); }
+    catch (e) { console.warn('Could not update threshold', e); }
+  }
+}
+
+// ---- Settings events ----
+$('setLanguage').addEventListener('change', (e) => {
+  prefs.language = e.target.value;
+  document.documentElement.lang = prefs.language === 'si' ? 'si' : 'en';
+  savePrefs();
+  loadVoices();
+  if (!hasVoiceFor(prefs.language)) {
+    const note = prefs.language === 'si'
+      ? 'සිංහල හඬක් මෙම උපාංගයේ නැත. ඉංග්‍රීසි හඬ භාවිතා වේ.'
+      : '';
+    if (note) speak(note, { priority: 2, force: true });
+  }
+  speak(prefs.language === 'si' ? 'භාෂාව සිංහල ලෙස වෙනස් කර ඇත.' : 'Language set to English.', { priority: 2, force: true });
+});
+
+$('setVoice').addEventListener('change', (e) => {
+  prefs.voiceURI = e.target.value;
+  savePrefs();
+  speak('Voice updated.', { priority: 2, force: true });
+});
+$('setRate').addEventListener('input', (e) => {
+  prefs.rate = Number(e.target.value);
+  $('rateVal').textContent = `${prefs.rate.toFixed(2).replace(/0$/, '')}×`;
+  savePrefs();
+});
+$('setRate').addEventListener('change', () => {
+  speak('This is the new speech speed.', { priority: 2, force: true });
+});
+$('setVolume').addEventListener('input', (e) => {
+  prefs.volume = Number(e.target.value);
+  $('volVal').textContent = `${Math.round(prefs.volume * 100)}%`;
+  savePrefs();
+});
+$('setAutoAlerts').addEventListener('change', (e) => {
+  prefs.autoAlerts = e.target.checked;
+  savePrefs();
+  speak(e.target.checked ? 'Automatic alerts on.' : 'Automatic alerts off.', { priority: 2, force: true });
+});
+$('setVibration').addEventListener('change', (e) => {
+  prefs.vibration = e.target.checked;
+  savePrefs();
+  if (prefs.vibration) vibrate([40, 40, 40]);
+});
+$('setSensitivity').addEventListener('change', (e) => {
+  prefs.sensitivity = e.target.value;
+  savePrefs();
+  Tracker.reset();
+});
+$('setConfidence').addEventListener('input', (e) => {
+  prefs.confidence = Number(e.target.value);
+  $('confVal').textContent = `${Math.round(prefs.confidence * 100)}%`;
+  applyThreshold();
+  savePrefs();
+});
+$('setOcrLang').addEventListener('change', (e) => {
+  prefs.ocrLang = e.target.value;
+  savePrefs();
+  if (OCR.worker) { try { OCR.worker.terminate(); } catch (_) {} OCR.worker = null; OCR.lang = null; }
+});
+$('setProxy').addEventListener('change', (e) => {
+  let v = e.target.value.trim();
+  if (v && !/^https:\/\//i.test(v)) {
+    // HTTPS is required by GitHub Pages and by browser mixed-content rules.
+    v = 'https://' + v.replace(/^https?:\/\//i, '');
+    e.target.value = v;
+  }
+  prefs.proxyUrl = v;
+  savePrefs();
+});
+$('setAskConsent').addEventListener('change', (e) => { prefs.askConsent = e.target.checked; savePrefs(); });
+
+$('setEngine').addEventListener('change', (e) => {
+  prefs.aiEngine = e.target.value;
+  savePrefs();
+  document.querySelectorAll('input[name="aiEngine"]').forEach((r) => {
+    r.checked = r.value === prefs.aiEngine;
+  });
+});
+$('setLocalAi').addEventListener('change', (e) => {
+  prefs.localAi = e.target.checked;
+  savePrefs();
+  if (!prefs.localAi) {
+    const msg = L2('On-device AI is off. Object detection and text reading still work.',
+      'දේශීය AI ක්‍රියා විරහිතයි. වස්තු හඳුනාගැනීම සහ පෙළ කියවීම ක්‍රියාත්මකයි.');
+    setModelStatus(msg, 0);
+    speak(msg, { priority: 2, force: true });
+  }
+});
+$('setUseVqa').addEventListener('change', (e) => { prefs.useVqa = e.target.checked; savePrefs(); });
+$('setCaptionModel').addEventListener('change', (e) => {
+  prefs.captionModel = e.target.value;
+  savePrefs();
+  // The old pipeline does not match the new model: release it.
+  dropCaptioner().then(updateModelKv);
+});
+$('setLlmModel').addEventListener('change', async (e) => {
+  prefs.llmModel = e.target.value;
+  savePrefs();
+  if (LocalAI.llm) {
+    try { await LocalAI.llm.unload(); } catch (_) {}
+    LocalAI.llm = null;
+    LocalAI.llmModel = null;
+    updateModelKv();
+  }
+});
+
+// Engine choice inside the Ask panel
+$('engineSeg').addEventListener('change', (e) => {
+  if (e.target.name !== 'aiEngine') return;
+  prefs.aiEngine = e.target.value;
+  savePrefs();
+  $('setEngine').value = prefs.aiEngine;
+  const msg = prefs.aiEngine === 'local'
+    ? L2('Answers will be produced on this device.', 'පිළිතුරු මෙම උපාංගයේ නිපදවේ.')
+    : L2('Answers will use the cloud proxy.', 'පිළිතුරු cloud ප්‍රොක්සිය හරහා ලැබේ.');
+  speak(msg, { priority: 1, force: true });
+});
+
+// On-device panel buttons
+$('btnDescribe').addEventListener('click', describeOnDevice);
+$('btnLoadVqa').addEventListener('click', async () => {
+  if (LocalAI.busy || LocalAI.loading) return;
+  try {
+    await loadVqa();
+    speak(L2('Question model ready. Ask about this view.', 'ප්‍රශ්න ආකෘතිය සූදානම්.'), { priority: 2, force: true });
+  } catch (err) {
+    console.warn(err);
+    const msg = L2('The question model could not be loaded on this device.',
+      'ප්‍රශ්න ආකෘතිය මෙම උපාංගයේ පූරණය කළ නොහැක.');
+    setModelStatus(msg, 0);
+    speak(msg, { priority: 2 });
+  }
+});
+$('btnLoadLlm').addEventListener('click', async () => {
+  if (LocalAI.busy || LocalAI.loading) return;
+  try {
+    await loadLocalLlm();
+    speak(L2('Local chat is ready. You can ask a question.', 'දේශීය chat සූදානම්.'), { priority: 2, force: true });
+  } catch (err) {
+    console.warn(err);
+    const msg = (err && err.message) || L2('The local chat model could not be loaded.', 'දේශීය chat ආකෘතිය පූරණය කළ නොහැක.');
+    setModelStatus(msg, 0);
+    speak(msg, { priority: 2 });
+  }
+});
+$('btnUnload').addEventListener('click', unloadLocalModels);
+$('setKeepAwake').addEventListener('change', (e) => { prefs.keepAwake = e.target.checked; savePrefs(); });
+$('setEmergency').addEventListener('change', (e) => {
+  prefs.emergencyNumber = e.target.value.trim();
+  savePrefs();
+  updateEmergencyButton();
+});
+$('setEmergencyLabel').addEventListener('change', (e) => {
+  prefs.emergencyLabel = e.target.value.trim();
+  savePrefs();
+  updateEmergencyButton();
+});
+$('btnReset').addEventListener('click', () => {
+  const keepWelcome = true;
+  prefs = { ...DEFAULT_PREFS, welcomed: keepWelcome };
+  savePrefs();
+  syncSettingsUI();
+  Tracker.reset();
+  speak('Settings reset.', { priority: 2, force: true });
+});
+$('settingsDialog').addEventListener('close', () => {
+  savePrefs();
+  updateEmergencyButton();
+  applySimpleMode();
+  setAudioPill();
+});
+
+// ---- Main controls ----
+$('btnStart').addEventListener('click', startVision);
+$('btnPause').addEventListener('click', pauseVision);
+$('btnResume').addEventListener('click', resumeVision);
+$('btnStop').addEventListener('click', () => stopVision(true));
+$('btnSwitch').addEventListener('click', switchCamera);
+$('btnRepeat').addEventListener('click', repeatLast);
+$('btnAsk').addEventListener('click', () => askAssistant($('aiQuestion').value));
+$('aiQuestion').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); askAssistant($('aiQuestion').value); }
+});
+document.querySelectorAll('[data-suggest]').forEach((b) => {
+  b.addEventListener('click', () => {
+    $('aiQuestion').value = b.dataset.suggest;
+    askAssistant(b.dataset.suggest);
+  });
+});
+$('btnAskVoice').addEventListener('click', () => startRecognition('question'));
+$('btnVoiceCmd').addEventListener('click', () => {
+  if (SR.active) { try { SR.rec.stop(); } catch (_) {} return; }
+  startRecognition('command');
+});
+$('btnMute').addEventListener('click', () => toggleMute());
+$('btnSimple').addEventListener('click', () => {
+  prefs.simpleMode = !prefs.simpleMode;
+  savePrefs();
+  applySimpleMode();
+  live(prefs.simpleMode ? t('simpleOn') : t('simpleOff'));
+  speak(prefs.simpleMode ? t('simpleOn') : t('simpleOff'), { priority: 1, force: true });
+});
+$('btnOcr').addEventListener('click', runOcr);
+$('btnOcrRepeat').addEventListener('click', () => {
+  if (!OCR.lastText) {
+    speak(t('nothingToRead'), { priority: 1 });
+    return;
+  }
+  speak(OCR.lastText, { priority: 2, force: true });
+});
+$('btnSettings').addEventListener('click', openSettings);
+$('btnEmergency').addEventListener('click', (e) => {
+  if (!prefs.emergencyNumber) {
+    e.preventDefault();
+    speak(t('noEmergency'), { priority: 2 });
+  }
+});
+$('btnStopAll').addEventListener('click', () => {
+  stopSpeech();
+  try { if (SR.rec) SR.rec.stop(); } catch (_) {}
+  if (V.mode !== 'off') stopVision(true);
+  else { live(t('stopped')); }
+});
+
+// ---- Shortcuts (keyboard) ----
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea, select')) return;
+  if (e.key === 'Escape') {
+    stopSpeech();
+    const dlg = $('settingsDialog');
+    if (dlg.open) dlg.close();
+  }
+  if (e.key === 's' && !e.metaKey && !e.ctrlKey) {
+    if (V.mode === 'off') startVision();
+    else stopVision(true);
+  }
+  if (e.key === 'r' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); repeatLast(); }
+  if (e.key === 't' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); runOcr(); }
+  if (e.key === 'q' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); $('aiQuestion').focus(); }
+});
+
+// ---- Lifecycle / privacy ----
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !prefs.keepAwake) {
+    if (V.mode === 'running') pauseVision();
+    stopSpeech();
+    try { if (SR.rec) SR.rec.stop(); } catch (_) {}
+  }
+});
+window.addEventListener('pagehide', () => {
+  stopCameraTracks();
+  stopSpeech();
+  try { if (SR.rec) SR.rec.stop(); } catch (_) {}
+});
+window.addEventListener('beforeunload', () => stopCameraTracks());
+
+// One-time welcome on the first user interaction (autoplay policy).
+function maybeWelcome() {
+  if (prefs.welcomed) return;
+  prefs.welcomed = true;
+  savePrefs();
+  if (Speech.supported) {
+    loadVoices();
+    speak(t('welcome'), { priority: 2, force: true });
+    live(t('welcome'));
+  }
+}
+window.addEventListener('pointerdown', maybeWelcome, { once: true });
+window.addEventListener('keydown', maybeWelcome, { once: true });
+
+// ---- Boot ----
+document.documentElement.lang = prefs.language === 'si' ? 'si' : 'en';
+loadVoices();
+if (Speech.supported && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+syncSettingsUI();
+setCameraPill(false);
+setAudioPill();
+updateVisionButtons();
+applySimpleMode();
+clearOverlay();
+updateModelKv();
+
+detectDeviceCapabilities().catch((e) => console.warn('Capability check failed', e));
+
+window.addEventListener('online', () => {
+  $('chipNet').textContent = 'Network: online';
+  $('chipNet').className = 'chip ok';
+  LocalAI.caps.online = true;
+});
+window.addEventListener('offline', () => {
+  $('chipNet').textContent = 'Network: offline';
+  $('chipNet').className = 'chip warn';
+  LocalAI.caps.online = false;
+  // Local detection must keep working; only new downloads are blocked.
+  setModelStatus(L2('Offline. Object detection and already-downloaded models keep working.',
+    'නොබැඳි. වස්තු හඳුනාගැනීම සහ බාගත කළ ආකෘති දිගටම ක්‍රියා කරයි.'), Number($('modelProgress').value) || 0);
+});
+
+// Model assets never block detection: the camera loop is independent of these.
+
+if (!Speech.supported) {
+  $('voiceHint').textContent = t('noSpeech') + ' ' + $('voiceHint').textContent;
+}
+if (!('speechSynthesis' in window)) {
+  const wp = document.createElement('p');
+  wp.className = 'note';
+  wp.textContent = t('noSpeech');
+}
+
+// Expose a small surface for debugging/extension without leaking internals.
+window.VisionAI = {
+  version: '1.1.0',
+  get mode() { return V.mode; },
+  prefs: () => ({ ...prefs }),
+  caps: () => ({ ...LocalAI.caps }),
+  models: () => ({
+    caption: LocalAI.captionModel,
+    vqa: LocalAI.vqaModel,
+    llm: LocalAI.llmModel
+  }),
+  unloadModels: unloadLocalModels,
+  stop: () => { stopSpeech(); if (V.mode !== 'off') stopVision(true); }
+};
+</script>
+</body>
+</html>
